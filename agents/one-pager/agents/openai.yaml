@@ -1,0 +1,4 @@
+interface:
+  display_name: "One-pager"
+  short_description: "원페이저로 문제를 정의하고 하위 과제를 위임해 통합 검증"
+  default_prompt: "$one-pager로 이 상위 목표를 실행 가능한 하위 과제로 구체화하고, 구현과 통합 검증 결과까지 보고해 주세요."
