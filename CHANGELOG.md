@@ -101,6 +101,17 @@ empty `[Unreleased]` section above it.
   re-verified against its upstream repository.
 
 ### Fixed
+- CI: GitHub's `ubuntu-latest` runner moved to Ubuntu 26.04, where Playwright
+  1.57.0 cannot install Chromium ("Playwright does not support chromium on
+  ubuntu26.04-x64"), so the AIR source release gate failed in both the Tests
+  and Release workflows. `development/playwright` now requires Playwright
+  `^1.64.1`; Ubuntu 26.04 support landed in 1.61. (#28)
+- AIR Workbench: the source checkout catalog test asserted the exact number of
+  repository Skills, so adding any Skill failed the AIR release gate.
+  `9d6ba78` added `one-pager` without updating it and main stayed red until
+  #32 moved the number from 30 to 31. The test now asserts a floor of 30, the
+  same one `core.test.mjs` uses, and still requires `item_count` to equal
+  `physical_record_count` so a source checkout deduplicates nothing. (#33)
 - AIR Workbench: the studio server's `close()` waited on `server.close()`,
   which does not return until every open socket ends. A browser that kept a
   socket open after its page closed left `close()` pending, and the AIR
@@ -136,6 +147,30 @@ empty `[Unreleased]` section above it.
   `.github` entry is kept so older checkouts behave unchanged.
 
 ### Added
+- `agents/memory-dream`: an explicitly invoked Skill
+  (`allow_implicit_invocation: false`) that reviews one project's Claude Code
+  auto memory against its recent session transcripts and proposes additions,
+  edits, merges and removals, each with example transcripts and how often it
+  came up. Nothing changes until the user accepts an item. Its collector
+  resolves memory by git repository so worktrees share it, skips harness text,
+  compaction summaries and relayed agent messages, redacts common secret
+  shapes, and refuses to write inside the memory or transcript directories.
+  (#29)
+- `agents/one-pager`: a Korean Skill that uses a PTBMF-based one-pager to pin
+  down an ambiguous problem, ask a person for the decisions that are theirs,
+  or split a goal into delegated subtasks and verify the integrated result.
+  References cover the templates, the delegation and integration procedure,
+  and a comparison of one-pager methods. (`9d6ba78`, pushed to main without a
+  pull request)
+- `static/` samples for machine-specific rules a project copies and fills in:
+  `HEAVY_BUILDS.sample.md` (where to run heavy builds, judged by CPU use, with
+  efficiency cores weighed and laptops on battery skipped),
+  `BROWSER_E2E.sample.md` (E2E and dogfood drivers that shut their headless
+  browser down instead of leaving it drawing on the CPU) and
+  `IOS_SIMULATOR.sample.md` (reuse named simulators and clean them up instead
+  of creating one per run) in #26, and
+  `DEV_AI_KEYS.sample.md` (dev clusters get free-tier AI keys only and never a
+  copy of the production Secret) in #31.
 - `hooks/stop-capture.sh` is registered in `hooks/hooks.json` on its `Stop`
   event and listed in both READMEs. It had been tracked since `626021e` but
   named nowhere, so `./install.sh --hooks` — which iterates the registry — could
