@@ -101,10 +101,19 @@ empty `[Unreleased]` section above it.
   re-verified against its upstream repository.
 
 ### Fixed
+- RPF: the bundled runtime recorded every declared `RPF_CONFIGURED_GATE` as
+  `not-run-unavailable`, while convergence requires `UNAVAILABLE_CHECKS=none`,
+  so a repository that declared a gate could never converge even when the
+  controller ran it. `run_configured_gate()` now runs one exact, non-prohibited
+  declared gate without a shell, in a worktree pinned to the committed
+  `GATE_HEAD_SHA`, and returns a process-sealed `GateReceipt`;
+  `capture_authority()` accepts a passed or failed gate row only with the
+  matching receipt. (#25)
 - CI: GitHub's `ubuntu-latest` runner moved to Ubuntu 26.04, where Playwright
   1.57.0 cannot install Chromium ("Playwright does not support chromium on
-  ubuntu26.04-x64"), so the AIR source release gate failed in both the Tests
-  and Release workflows. `development/playwright` now requires Playwright
+  ubuntu26.04-x64"), so the AIR source release gate failed in the Tests
+  workflow and would have failed at the same step in the Release workflow.
+  `development/playwright` now requires Playwright
   `^1.64.1`; Ubuntu 26.04 support landed in 1.61. (#28)
 - AIR Workbench: the source checkout catalog test asserted the exact number of
   repository Skills, so adding any Skill failed the AIR release gate.
@@ -151,7 +160,8 @@ empty `[Unreleased]` section above it.
   (`allow_implicit_invocation: false`) that reviews one project's Claude Code
   auto memory against its recent session transcripts and proposes additions,
   edits, merges and removals, each with example transcripts and how often it
-  came up. Nothing changes until the user accepts an item. Its collector
+  came up. It writes the proposal to a path the user names or the session
+  scratchpad, and edits memory only for the items the user accepts. Its collector
   resolves memory by git repository so worktrees share it, skips harness text,
   compaction summaries and relayed agent messages, redacts common secret
   shapes, and refuses to write inside the memory or transcript directories.
@@ -164,7 +174,8 @@ empty `[Unreleased]` section above it.
   pull request)
 - `static/` samples for machine-specific rules a project copies and fills in:
   `HEAVY_BUILDS.sample.md` (where to run heavy builds, judged by CPU use, with
-  efficiency cores weighed and laptops on battery skipped),
+  efficiency cores weighed and a laptop on battery or thermal limits never
+  taking a build handed off from another machine),
   `BROWSER_E2E.sample.md` (E2E and dogfood drivers that shut their headless
   browser down instead of leaving it drawing on the CPU) and
   `IOS_SIMULATOR.sample.md` (reuse named simulators and clean them up instead
