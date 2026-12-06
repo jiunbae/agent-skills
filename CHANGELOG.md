@@ -103,10 +103,12 @@ empty `[Unreleased]` section above it.
   `actions/setup-python` v6.3.0, `actions/setup-node` v5.0.0,
   `azure/setup-kubectl` v5.2.0 and `softprops/action-gh-release` v3.0.4
   (replacing the `v2.6.2` pin above). The old pins declared Node 20, which
-  GitHub removed from its runners on 2026-09-23, so every run was forcing them
-  onto Node 24 and warning about it; the new pins declare `node24` and run as
+  GitHub removed from its runners on 2026-09-23, so the runners forced them
+  onto Node 24 and the Tests jobs logged a deprecation warning; the new pins
+  declare `node24` and run as
   published. Besides the runtime, setup-node v5 turns on dependency caching
-  when the workspace root `package.json` declares `packageManager`. This
+  when the workspace root `package.json` declares a supported `packageManager`
+  value. This
   repository has no root `package.json`, so caching stays off. Every new pin
   is a full commit SHA resolved from its release tag.
 
