@@ -102,13 +102,13 @@ empty `[Unreleased]` section above it.
 - CI actions move to their first Node 24 lines: `actions/checkout` v5.1.0,
   `actions/setup-python` v6.3.0, `actions/setup-node` v5.0.0,
   `azure/setup-kubectl` v5.2.0 and `softprops/action-gh-release` v3.0.4
-  (replacing the `v2.6.2` pin above). The old pins targeted Node 20, which
-  GitHub has deprecated; every run warned that they were being forced onto
-  Node 24, and `release.yml`, which only runs on a tag, would have been the
-  first to break when that fallback ends. Each upgrade's breaking change is
-  the runtime move itself. setup-node v5 also turns on dependency caching when
-  `package.json` declares `packageManager`, which `development/playwright`
-  does not. Every new pin is a full commit SHA resolved from its release tag.
+  (replacing the `v2.6.2` pin above). The old pins declared Node 20, which
+  GitHub removed from its runners on 2026-09-23, so every run was forcing them
+  onto Node 24 and warning about it; the new pins declare `node24` and run as
+  published. Besides the runtime, setup-node v5 turns on dependency caching
+  when the workspace root `package.json` declares `packageManager`. This
+  repository has no root `package.json`, so caching stays off. Every new pin
+  is a full commit SHA resolved from its release tag.
 
 ### Fixed
 - RPF: the bundled runtime recorded every declared `RPF_CONFIGURED_GATE` as
