@@ -111,7 +111,23 @@ empty `[Unreleased]` section above it.
   value. This
   repository has no root `package.json`, so caching stays off. Every new pin
   is a full commit SHA resolved from its release tag.
-
+- `one-pager`: gaps found by running the Skill's own evaluation cases (a
+  small request, a Tend request the person cannot see, a recommendation that
+  changes while a decision is pending, and resuming from a link record) as
+  blind simulations outside the repository; #36 summarizes the runs. The
+  agents behaved correctly but had to guess at the same points. The Skill now
+  says that a request to keep executing is not an answer to an open decision
+  (for every channel, not only Tend); that a change in recommendation, scope
+  or completion criteria goes to the same request ID right away; that only an
+  explicit decision counts as an answer, checked against the version its
+  author saw, with "추천대로" meaning that version's recommendation and the
+  affected steps held if its premises have since changed; that an answer
+  taken from another channel is noted on the original request, which is
+  marked handled once applied; that steps depending on a conflicting answer
+  do not start, and running ones stop before a hard-to-undo point, while
+  independent work continues; and that skipping an already applied step does
+  not skip the parent's verification. Step 3 of the resume procedure is split
+  into sub-items so these rules are findable.
 ### Fixed
 - RPF: the bundled runtime recorded every declared `RPF_CONFIGURED_GATE` as
   `not-run-unavailable`, while convergence requires `UNAVAILABLE_CHECKS=none`,
