@@ -111,17 +111,20 @@ empty `[Unreleased]` section above it.
   value. This
   repository has no root `package.json`, so caching stays off. Every new pin
   is a full commit SHA resolved from its release tag.
-- `one-pager`: four gaps found by running the Skill's own evaluation cases
-  (a small request, a Tend request the person cannot see, a recommendation
-  that changes while a decision is pending, and resuming from a link record).
+- `one-pager`: gaps found by running the Skill's own evaluation cases (a
+  small request, a Tend request the person cannot see, a recommendation that
+  changes while a decision is pending, and resuming from a link record).
   Every run behaved correctly, but each agent had to guess at the same
   points. The Skill now says that a request to keep executing is not an
-  answer to an open decision, that a changed recommendation goes to the same
-  request ID right away, that an answer taken from another channel is noted
-  on the original request, that work in progress stops before its next
-  hard-to-undo step while a conflicting answer is confirmed, and that skipping
-  an already applied step does not skip the parent's verification.
-
+  answer to an open decision (and states that rule for every channel, not
+  only Tend), that a changed recommendation goes to the same request ID right
+  away, that an answer is checked against the version its author saw and
+  "추천대로" picks that version's recommendation, that an answer taken from
+  another channel is noted on the original request without closing it, that
+  work in progress stops before its next hard-to-undo step while a
+  conflicting answer is confirmed, and that skipping an already applied step
+  does not skip the parent's verification. A second run of the same cases
+  found the new behavior cited from these sentences.
 ### Fixed
 - RPF: the bundled runtime recorded every declared `RPF_CONFIGURED_GATE` as
   `not-run-unavailable`, while convergence requires `UNAVAILABLE_CHECKS=none`,
