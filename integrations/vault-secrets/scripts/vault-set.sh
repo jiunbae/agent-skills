@@ -14,8 +14,10 @@
 set -euo pipefail
 
 # 기본 설정
-readonly DEFAULT_IAC_FOLDER_ID="db11d65c-c0d0-4131-8687-4995f1df60cf"
-IAC_FOLDER_ID="${BW_FOLDER_ID:-$DEFAULT_IAC_FOLDER_ID}"
+# 폴더는 id를 하드코딩하지 않고 실행 시점에 이름으로 해석한다. (예전 IaC 폴더 id는 삭제되어 Invalid folder로 실패했다.)
+# 우선순위: --folder <name|id> > BW_FOLDER_ID > BW_FOLDER_NAME > "Infra"
+readonly DEFAULT_FOLDER_NAME="Infra"
+DEFAULT_FOLDER="${BW_FOLDER_ID:-${BW_FOLDER_NAME:-$DEFAULT_FOLDER_NAME}}"
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=./vault-common.sh
 source "$SCRIPT_DIR/vault-common.sh"
@@ -44,7 +46,7 @@ OPTIONS:
     --uri <url>             Associated URL
     --field <key=value>     Custom field (can be repeated)
     --field-stdin <key>     Read field value from stdin (secure)
-    --folder <id>           Folder ID (default: IaC folder)
+    --folder <name|id>      Folder name or ID (default: "Infra", or BW_FOLDER_ID / BW_FOLDER_NAME)
     --hidden                Make custom fields hidden (default: true)
 
 EXAMPLES:
@@ -79,6 +81,33 @@ check_session() {
     export NODE_NO_WARNINGS=1
     require_approved_unlocked_session || exit 1
     verify_vault_readable || exit 1
+}
+
+# 폴더 이름 또는 id를 실제 폴더 id로 해석한다. 없으면 사용 가능한 폴더 이름을 보여주고 실패한다.
+resolve_folder_id() {
+    local wanted="$1" folders matches
+    if ! folders=$(bw list folders 2>/dev/null); then
+        echo -e "${RED}Error: could not list Vaultwarden folders.${NC}" >&2
+        return 1
+    fi
+    matches=$(printf '%s' "$folders" |
+        jq -r --arg w "$wanted" '[.[] | select(.id != null) | select(.id == $w or .name == $w) | .id] | .[]')
+    case "$(printf '%s' "$matches" | grep -c .)" in
+        1)
+            printf '%s\n' "$matches"
+            ;;
+        0)
+            echo -e "${RED}Error: folder '${wanted}' does not exist in the vault.${NC}" >&2
+            echo "Available folders:" >&2
+            printf '%s' "$folders" | jq -r '.[] | select(.id != null) | "  - \(.name)"' >&2
+            echo "Pass --folder <name|id>, or set BW_FOLDER_NAME / BW_FOLDER_ID." >&2
+            return 1
+            ;;
+        *)
+            echo -e "${RED}Error: folder '${wanted}' is ambiguous; pass its id instead.${NC}" >&2
+            return 1
+            ;;
+    esac
 }
 
 # 비밀번호 프롬프트 (보안)
@@ -133,7 +162,7 @@ create_login() {
     local password_stdin=false
     local uri=""
     local fields=()
-    local folder_id="$IAC_FOLDER_ID"
+    local folder="$DEFAULT_FOLDER" folder_id=""
     local hidden=true
 
     while [[ $# -gt 0 ]]; do
@@ -160,7 +189,7 @@ create_login() {
                 shift 2
                 ;;
             --folder)
-                folder_id="$2"
+                folder="$2"
                 shift 2
                 ;;
             --hidden)
@@ -177,6 +206,8 @@ create_login() {
                 ;;
         esac
     done
+
+    folder_id=$(resolve_folder_id "$folder") || exit 1
 
     # 필수 값 확인
     if [ -z "$username" ]; then
@@ -238,7 +269,7 @@ create_note() {
 
     local fields=()
     local field_stdin_key=""
-    local folder_id="$IAC_FOLDER_ID"
+    local folder="$DEFAULT_FOLDER" folder_id=""
     local hidden=true
 
     while [[ $# -gt 0 ]]; do
@@ -253,7 +284,7 @@ create_note() {
                 shift 2
                 ;;
             --folder)
-                folder_id="$2"
+                folder="$2"
                 shift 2
                 ;;
             --hidden)
@@ -270,6 +301,8 @@ create_note() {
                 ;;
         esac
     done
+
+    folder_id=$(resolve_folder_id "$folder") || exit 1
 
     # stdin에서 필드 값 읽기
     if [ -n "$field_stdin_key" ]; then

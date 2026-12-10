@@ -11,6 +11,14 @@ The server must remain on Vaultwarden 1.37.0 or newer when using Bitwarden clien
 
 > **There is no vault MCP server.** If you look for one and find nothing, that is expected — it does not mean the credential is unavailable. Use the status helper before concluding anything is missing.
 
+## Delegated runtime reads
+
+On this Mac, the field getter routes explicitly delegated runtime item/field pairs through a nonadmin Vault account. For those reads, use the field getter directly into the consumer; it checks the approved origin and scoped session, then syncs that account. An operator's locked master vault is not a reason to unlock master for an already delegated read. If scoped authentication or authorization fails, report the scoped failure; do not retry through master or raw `bw`.
+
+The metadata-only delegation maps are `/usr/local/etc/vault-automation/jiunbae.json` and `open330.json`. Ordinary retrieval does not authorize expanding those maps or collection grants. Inside an isolated `vault-run` job, use its PATH-local `vault-scope status` and `vault-get ITEM FIELD`; operator-side checks use `/usr/local/bin/vault-scope SCOPE status`.
+
+All other personal/admin reads and mutations use the master workflow below.
+
 ## Start here
 
 ```bash
@@ -76,7 +84,7 @@ printf '%s\n' "$API_KEY"  | ./scripts/vault-set.sh note "API Key" --field-stdin 
 ./scripts/vault-status.sh sync
 ```
 
-The IaC folder is the default destination. Override it only with `--folder <id>` or `BW_FOLDER_ID`. Sync keeps one protected pre-sync CLI cache backup and restores it automatically if sync or item decoding fails.
+The `Infra` folder is the default destination; the folder is resolved by name at run time (the old hard-coded IaC folder id no longer exists). Override it only with `--folder <name|id>`, `BW_FOLDER_NAME`, or `BW_FOLDER_ID`. A missing folder fails with the list of available folder names. Sync keeps one protected pre-sync CLI cache backup and restores it automatically if sync or item decoding fails.
 
 If creation reports an uncertain result, do not retry immediately. List matching item names first because the server may have committed the item before the client failed to decode its response.
 
