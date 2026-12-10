@@ -69,8 +69,8 @@ empty `[Unreleased]` section above it.
   strictly more accurate, so the SKILL.md now says to do that. `update_context.py`
   went with it: the skill does not write documents on its own initiative.
   `references/context_patterns.md` duplicated `static/CONTEXT.md` and cited
-  project layouts that no longer exist. The skill remains installable on
-  request.
+  project layouts that no longer exist. The skill stayed installable on
+  request until #22 removed it in this same release (see Removed).
 - Every Skill's `name` frontmatter now equals its directory name, replacing the
   gerund names `e529d78` applied to 22 of them. A host lists a Skill by its
   directory, so `managing-vault-secrets` on `integrations/vault-secrets` was a
