@@ -149,6 +149,10 @@ empty `[Unreleased]` section above it.
   #32 moved the number from 30 to 31. The test now asserts a floor of 30, the
   same one `core.test.mjs` uses, and still requires `item_count` to equal
   `physical_record_count` so a source checkout deduplicates nothing. (#33)
+- README: the skill-count badges claimed an exact, stale 29 (the quickstart
+  badge's `29+` rendered as "29 skills" because `+` decodes to a space). All
+  three now show the 30+ floor the catalog test asserts, so adding a Skill no
+  longer makes them wrong. (#37, #38)
 - AIR Workbench: the studio server's `close()` waited on `server.close()`,
   which does not return until every open socket ends. A browser that kept a
   socket open after its page closed left `close()` pending, and the AIR
