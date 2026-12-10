@@ -19,14 +19,14 @@ empty `[Unreleased]` section above it.
 ### Added
 - `static/AI_API.sample.md`: a template for a personal `AI_API.md` with the
   main and fallback model, a per-project free-quota table, and routing rules
-  that never fall back to paid keys. `static/README.md` lists it, and
+  that never switch to paid keys automatically. `static/README.md` lists it, and
   `static-index` gains an `ai-api` type so `get ai-api` and `search` find it.
   (#43)
 
 ### Changed
-- `performance-reviewer` persona: a speedup claim is accepted only after it is
-  reproduced on equivalent results and identical hardware; external figures
-  that were not reproduced are labelled unverified. (#43)
+- `performance-reviewer` persona: a speedup claim is checked for equivalent
+  results, repeated on the same hardware, runtime and inputs, and recorded;
+  external figures that were not reproduced are labelled unverified. (#43)
 
 ## [2026.12.10.1] - 2026-12-10
 
