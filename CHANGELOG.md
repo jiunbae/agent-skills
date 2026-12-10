@@ -11,10 +11,14 @@ historical entry that predates the CalVer tags and is left as written.
 
 ## [Unreleased]
 
-Nothing below has been tagged. The most recent `v*` tag is `v2026.08.22.1`
-(2026-08-22) and every entry in this section landed after it. When the next `v*`
+Nothing below has been tagged. The most recent `v*` tag is `v2026.12.10.1`
+(2026-12-10) and every entry in this section landed after it. When the next `v*`
 tag is cut, rename this heading to that tag's version and date and open a new
 empty `[Unreleased]` section above it.
+
+## [2026.12.10.1] - 2026-12-10
+
+52 commits after `v2026.08.22.1` (2026-08-22), tagged at `42f2791`.
 
 ### Removed
 - `integrations/kubernetes-skill`. Its body was a kubectl cheat sheet the
@@ -65,8 +69,8 @@ empty `[Unreleased]` section above it.
   strictly more accurate, so the SKILL.md now says to do that. `update_context.py`
   went with it: the skill does not write documents on its own initiative.
   `references/context_patterns.md` duplicated `static/CONTEXT.md` and cited
-  project layouts that no longer exist. The skill remains installable on
-  request.
+  project layouts that no longer exist. The skill stayed installable on
+  request until #22 removed it in this same release (see Removed).
 - Every Skill's `name` frontmatter now equals its directory name, replacing the
   gerund names `e529d78` applied to 22 of them. A host lists a Skill by its
   directory, so `managing-vault-secrets` on `integrations/vault-secrets` was a
