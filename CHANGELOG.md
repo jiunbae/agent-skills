@@ -129,6 +129,10 @@ empty `[Unreleased]` section above it.
   not skip the parent's verification. Step 3 of the resume procedure is split
   into sub-items so these rules are findable.
 ### Fixed
+- `integrations/static-artifact` now sends a `User-Agent` of its own. Behind Cloudflare,
+  the default `Python-urllib` agent was rejected with `error code: 1010`, so publishing
+  failed from any host that reached the endpoint through the public DNS name. `status`
+  also names a block by a proxy instead of only printing the HTTP status.
 - RPF: the bundled runtime recorded every declared `RPF_CONFIGURED_GATE` as
   `not-run-unavailable`, while convergence requires `UNAVAILABLE_CHECKS=none`,
   so a repository that declared a gate could never converge even when the

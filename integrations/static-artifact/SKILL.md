@@ -50,6 +50,11 @@ It prints the endpoint, bucket, prefix, whether credentials are present (never t
 values), whether the bucket is reachable, and whether it is private. Exit code `2` means
 credentials are missing; `1` means unreachable or public.
 
+If `bucket reachable` names a proxy, such as `HTTP 403 from cloudflare: error code: 1010`,
+the request was stopped in front of the S3 server and never reached it. The script
+sends its own `User-Agent` because Cloudflare's Browser Integrity Check blocks the
+default `Python-urllib` one.
+
 ### 2. Dry run
 
 ```bash
