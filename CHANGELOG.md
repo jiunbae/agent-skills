@@ -11,10 +11,14 @@ historical entry that predates the CalVer tags and is left as written.
 
 ## [Unreleased]
 
-Nothing below has been tagged. The most recent `v*` tag is `v2026.08.22.1`
-(2026-08-22) and every entry in this section landed after it. When the next `v*`
+Nothing below has been tagged. The most recent `v*` tag is `v2026.12.10.1`
+(2026-12-10) and every entry in this section landed after it. When the next `v*`
 tag is cut, rename this heading to that tag's version and date and open a new
 empty `[Unreleased]` section above it.
+
+## [2026.12.10.1] - 2026-12-10
+
+52 commits after `v2026.08.22.1` (2026-08-22), tagged at `42f2791`.
 
 ### Removed
 - `integrations/kubernetes-skill`. Its body was a kubectl cheat sheet the
