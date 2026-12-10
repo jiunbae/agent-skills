@@ -12,6 +12,25 @@ if [ "$#" -ne 2 ]; then
 fi
 
 validate_server
+
+if [ -e /usr/local/etc/vault-automation/routing.json ] && [ ! -x /usr/local/libexec/vault-automation/read-router.py ]; then
+    echo "Scoped Vault router is unavailable; operator rollback required." >&2
+    exit 1
+fi
+
+# Delegated runtime fields use their nonadmin reader without loading master state.
+# Exit 64 means this read is not delegated (or routing was explicitly rolled back).
+# Any failure after delegation is terminal: never silently fall back to master.
+if [ -x /usr/local/libexec/vault-automation/read-router.py ]; then
+    route_status=0
+    /usr/bin/python3 -I /usr/local/libexec/vault-automation/read-router.py read "$1" "$2" || route_status=$?
+    if [ "$route_status" -eq 0 ]; then
+        exit 0
+    elif [ "$route_status" -ne 64 ]; then
+        exit "$route_status"
+    fi
+fi
+
 require_approved_unlocked_session
 
 bw get item "$1" |

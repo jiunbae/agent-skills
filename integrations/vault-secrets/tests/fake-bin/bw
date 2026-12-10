@@ -39,8 +39,15 @@ case "${1:-}" in
         if [ "${BW_FAKE_LIST_FAIL:-0}" = "1" ]; then
             exit 1
         fi
-        [ "${2:-}" = "items" ]
-        printf '%s\n' '[{"id":"1234567890","name":"Test Item","fields":[{"name":"test-field","value":"test-field-secret"}]}]'
+        case "${2:-}" in
+            items)
+                printf '%s\n' '[{"id":"1234567890","name":"Test Item","fields":[{"name":"test-field","value":"test-field-secret"}]}]'
+                ;;
+            folders)
+                printf '%s\n' '[{"id":"test-folder","name":"Explicit Test Folder"},{"id":"infra-folder","name":"Infra"}]'
+                ;;
+            *) exit 1 ;;
+        esac
         ;;
     *)
         echo "Unexpected fake bw command: $*" >&2
