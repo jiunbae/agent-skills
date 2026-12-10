@@ -188,6 +188,16 @@ empty `[Unreleased]` section above it.
   `.github` entry is kept so older checkouts behave unchanged.
 
 ### Added
+- `integrations/static-artifact`: publishes one self-contained file to a private
+  S3-compatible bucket (default `https://s3.jiun.dev`) with a standard-library SigV4
+  client. `publish` and `delete` dry-run unless `--execute`; presigned links last at
+  most 7 days; every publish or delete rewrites the gallery page; public buckets,
+  reserved names and keys outside the prefix are refused; credential values are never
+  printed.
+- `development/feature-guide`: a six-step workflow for a one-page feature guide —
+  scope, features from the code, capture environment, 1440×900 PC and mobile captures
+  with 2–6 numbered callouts (`annotate.js`), the single-file HTML guide
+  (`build-guide.py`), and publishing through `static-artifact`.
 - `agents/memory-dream`: an explicitly invoked Skill
   (`allow_implicit_invocation: false`) that reviews one project's Claude Code
   auto memory against its recent session transcripts and proposes additions,

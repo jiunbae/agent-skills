@@ -172,6 +172,7 @@ node ~/.claude/skills/air-workbench/scripts/air.mjs workbench
 |------|------|
 | `appstore-screenshots` | App Store 스크린샷 캡처·업로드 및 ASC 인증 조회 |
 | `context-worktree` | 작업별 git worktree 자동 생성 |
+| `feature-guide` | 코드 기준 기능 목록과 번호 주석 PC·모바일 캡처로 만드는 한 장짜리 기능 가이드 |
 | `git-commit-pr` | Git 커밋 및 PR 생성 가이드 |
 | `grill-me` | 구현 전 계획을 반대 관점에서 검증 |
 | `iac-deploy-prep` | IaC 배포 준비 (K8s, Dockerfile, CI/CD) |
@@ -194,6 +195,7 @@ node ~/.claude/skills/air-workbench/scripts/air.mjs workbench
 | `obsidian-writer` | Obsidian Vault 저장 및 docs.jiun.dev 퍼블리시 |
 | `service-manager` | Docker 컨테이너 및 서비스 중앙 관리 |
 | `slack-skill` | Slack 앱 개발 및 API |
+| `static-artifact` | 단일 파일 아티팩트를 비공개 S3에 게시하고 presigned 링크·갤러리 제공 |
 | `vault-secrets` | Vaultwarden 자격증명 및 API 키 관리 |
 
 ### 🧠 ml/ — ML/AI
