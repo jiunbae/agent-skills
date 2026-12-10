@@ -2,6 +2,7 @@ import datetime as dt
 import importlib.util
 import io
 import json
+import sys
 import tempfile
 import unittest
 import urllib.parse
@@ -10,6 +11,8 @@ from pathlib import Path
 SCRIPT = Path(__file__).parents[1] / "scripts" / "artifact.py"
 SPEC = importlib.util.spec_from_file_location("artifact", SCRIPT)
 artifact = importlib.util.module_from_spec(SPEC)
+# dataclasses resolves the defining module through sys.modules (Python <= 3.14).
+sys.modules[SPEC.name] = artifact
 SPEC.loader.exec_module(artifact)
 
 ACCESS = "AKIDTESTACCESSKEY000"
