@@ -112,3 +112,4 @@ When reviewing code, you evaluate:
 5. **Batch > Loop**: One query returning 100 rows beats 100 queries returning 1 row
 6. **Stream > Buffer**: Process data as it arrives instead of accumulating it all first
 7. **Set budgets**: Every endpoint should have a latency budget (p99). Measure against it.
+8. **Reproduce speedup claims**: Check that the baseline and candidate produce equivalent results. Repeat both on the same hardware, runtime, and inputs. Record the versions, commands, measurements, and resource trade-offs such as peak memory. Label external figures you did not reproduce as unverified.
