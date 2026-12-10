@@ -191,6 +191,7 @@ The same form works for any other catalog entry, for example
 |-------|-------------|
 | `appstore-screenshots` | App Store screenshot capture/upload and authenticated ASC inspection |
 | `context-worktree` | Auto git worktree per task |
+| `feature-guide` | One-page feature guide from code-derived features and numbered PC/mobile captures |
 | `git-commit-pr` | Git commit & PR generation guide |
 | `grill-me` | Adversarial plan questioning before implementation |
 | `iac-deploy-prep` | IaC deployment prep (K8s, Dockerfile, CI/CD) |
@@ -213,6 +214,7 @@ The same form works for any other catalog entry, for example
 | `obsidian-writer` | Obsidian Vault writing and docs.jiun.dev publishing |
 | `service-manager` | Docker container & service management |
 | `slack-skill` | Slack app development & API |
+| `static-artifact` | Private S3 publishing of single-file artifacts with presigned links and a gallery |
 | `vault-secrets` | Vaultwarden credentials & API key management |
 
 ### 🧠 ml/ — ML/AI
