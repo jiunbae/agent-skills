@@ -24,6 +24,7 @@ cp NOTION.sample.yaml NOTION.yaml
 cp SECURITY.sample.md SECURITY.md
 cp OBSIDIAN.sample.md OBSIDIAN.md
 cp IAC.sample.md IAC.md
+cp AI_API.sample.md AI_API.md
 cp CONTEXT.sample.md CONTEXT.md
 cp KOREAN.sample.md KOREAN.md
 
@@ -64,6 +65,7 @@ frontmatter 를 넣지 않습니다 — 넣으면 실제 파일과 중복으로 
 VAULT.md     access: cli   triggers: ["시크릿", "토큰", "비밀번호", "credentials", "vault"]
 IAC.md       access: doc   triggers: ["IaC", "배포", "terraform", "kubernetes", "helm"]
 SERVICES.md  access: doc   triggers: ["서비스", "인프라", "엔드포인트", "도메인", "포트"]
+AI_API.md    access: doc   triggers: ["Gemini", "Gemini API", "AI API", "무료 쿼터", "Flash-Lite", "모델 라우팅"]
 SECURITY.md  access: doc   triggers: ["보안", "커밋 금지", "민감정보", "secret scan"]
 CONTEXT.md   access: doc   triggers: ["프로젝트 컨텍스트", ".context", "문서화 표준", "인수인계"]
 KOREAN.md    access: doc   triggers: ["한국어", "윤문", "문체", "번역투"]
@@ -85,6 +87,7 @@ README.md    access: none
 | `VAULT.md` | `VAULT.sample.md` | Vaultwarden secrets 접근 가이드 | - |
 | `CONTEXT.md` | `CONTEXT.sample.md` | 프로젝트 컨텍스트 관리 표준 | - |
 | `SERVICES.md` | `SERVICES.sample.md` | 서비스/컨테이너 중앙 관리 (포트, 상태) | service-manager |
+| `AI_API.md` | `AI_API.sample.md` | AI API 모델 선택, 무료 쿼터, 라우팅 기준 | static-index |
 | `KOREAN.md` | `KOREAN.sample.md` | 한국어 출력 지침 (생성 시점 문체 기준) | editor |
 | `STYLE.md` | - | 코딩 스타일 가이드 | 전역 |
 
