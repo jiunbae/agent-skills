@@ -16,6 +16,18 @@ Nothing below has been tagged. The most recent `v*` tag is `v2026.12.10.1`
 tag is cut, rename this heading to that tag's version and date and open a new
 empty `[Unreleased]` section above it.
 
+### Added
+- `static/AI_API.sample.md`: a template for a personal `AI_API.md` with the
+  main and fallback model, a per-project free-quota table, and routing rules
+  that never fall back to paid keys. `static/README.md` lists it, and
+  `static-index` gains an `ai-api` type so `get ai-api` and `search` find it.
+  (#43)
+
+### Changed
+- `performance-reviewer` persona: a speedup claim is accepted only after it is
+  reproduced on equivalent results and identical hardware; external figures
+  that were not reproduced are labelled unverified. (#43)
+
 ## [2026.12.10.1] - 2026-12-10
 
 52 commits after `v2026.08.22.1` (2026-08-22), tagged at `42f2791`.
