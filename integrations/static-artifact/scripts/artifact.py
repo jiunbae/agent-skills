@@ -50,6 +50,9 @@ RESERVED = {GALLERY_NAME, MANIFEST_NAME}
 LARGE_BYTES = 20 * 1024 * 1024
 UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+# Cloudflare's Browser Integrity Check rejects the default "Python-urllib/x.y"
+# agent with "error code: 1010" before the request reaches the S3 server.
+USER_AGENT = "static-artifact/1.0 (+https://github.com/jiunbae/agent-skills)"
 
 SECRET_PATTERNS = [
     (re.compile(rb"AKIA[0-9A-Z]{16}"), "looks like an AWS access key id"),
@@ -205,7 +208,17 @@ class Response:
     headers: dict[str, str]
 
 
+def proxy_hint(resp: "Response") -> str:
+    """Name a block by a proxy in front of the S3 server, which answers in plain text."""
+    if resp.status < 300 or resp.body.lstrip().startswith(b"<"):
+        return ""
+    server = resp.headers.get("server", "")
+    first = resp.body.decode("utf-8", "replace").strip().splitlines()[:1]
+    return f" from {server or 'a proxy'}: {first[0][:80]}" if first else ""
+
+
 def http_request(method: str, url: str, headers: dict[str, str], body: bytes | None) -> Response:
+    headers = {"User-Agent": USER_AGENT, **headers}
     req = urllib.request.Request(url, data=body, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - https enforced in Config
@@ -250,7 +263,7 @@ class Client:
                 code = ET.fromstring(resp.body).findtext("Code") or ""
             except ET.ParseError:
                 pass
-            raise ArtifactError(f"{what} failed: HTTP {resp.status} {code}".strip())
+            raise ArtifactError(f"{what} failed: HTTP {resp.status} {code}".strip() + proxy_hint(resp))
         return resp
 
     # -- bucket privacy -----------------------------------------------------
@@ -433,7 +446,7 @@ def cmd_status(client: Client, out) -> int:
     if not cfg.has_credentials:
         return 2
     head = client.request("HEAD")
-    print(f"bucket reachable: {'yes' if head.status < 300 else f'no (HTTP {head.status})'}", file=out)
+    print(f"bucket reachable: {'yes' if head.status < 300 else f'no (HTTP {head.status}{proxy_hint(head)})'}", file=out)
     reasons = client.public_reasons()
     print("bucket privacy: " + ("PUBLIC - " + "; ".join(reasons) if reasons else "private"), file=out)
     return 0 if head.status < 300 and not reasons else 1

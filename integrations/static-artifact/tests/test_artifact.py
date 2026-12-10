@@ -77,6 +77,33 @@ def run(argv, s3=None, env=None):
     return code, out.getvalue(), err.getvalue()
 
 
+class TransportTests(unittest.TestCase):
+    def test_requests_carry_a_named_user_agent(self):
+        seen = {}
+
+        class Resp(io.BytesIO):
+            status, headers = 200, {}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def fake_urlopen(req, timeout):
+            seen.update(req.header_items())
+            return Resp(b"")
+
+        original = artifact.urllib.request.urlopen
+        artifact.urllib.request.urlopen = fake_urlopen
+        try:
+            artifact.http_request("GET", "https://s3.example.test/b", {"x-amz-date": "x"}, None)
+        finally:
+            artifact.urllib.request.urlopen = original
+        self.assertEqual(seen.get("User-agent"), artifact.USER_AGENT)
+        self.assertEqual(seen.get("X-amz-date"), "x")
+
+
 class SigV4Tests(unittest.TestCase):
     def test_presign_matches_the_published_aws_example(self):
         # AWS S3 docs, "Authenticating Requests: Using Query Parameters" example.
@@ -199,6 +226,13 @@ class CommandTests(unittest.TestCase):
         self.assertIn("bucket privacy: private", out)
         self.assertNotIn(SECRET, out)
         self.assertNotIn(ACCESS, out)
+
+    def test_proxy_block_is_named_in_status(self):
+        def blocked(method, url, headers, body):
+            return artifact.Response(403, b"error code: 1010\n", {"server": "cloudflare"})
+        code, out, _ = run(["status"], blocked)
+        self.assertEqual(code, 1)
+        self.assertIn("no (HTTP 403 from cloudflare: error code: 1010)", out)
 
     def test_link_requires_existing_key(self):
         s3 = FakeS3()
