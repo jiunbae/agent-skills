@@ -68,6 +68,20 @@ class BuildGuideTests(unittest.TestCase):
         self.assertIn("&lt;b&gt;내보내기&lt;/b&gt;", page)
         self.assertIn("모바일 캡처 없음: 모바일에서는 공유 메뉴가 없습니다", page)
 
+    def test_check_needs_no_output_and_writes_nothing(self):
+        spec_path = self.write(self.spec())
+        before = sorted(p.name for p in self.base.iterdir())
+        self.assertEqual(build_guide.main([str(spec_path), "--check"]), 0)
+        self.assertEqual(sorted(p.name for p in self.base.iterdir()), before)
+        bad = self.spec()
+        bad["sections"][0]["callouts"] = bad["sections"][0]["callouts"][:1]
+        self.assertEqual(build_guide.main([str(self.write(bad)), "--check"]), 1)
+
+    def test_build_without_output_is_a_usage_error(self):
+        with self.assertRaises(SystemExit) as ctx:
+            build_guide.main([str(self.write(self.spec()))])
+        self.assertEqual(ctx.exception.code, 2)
+
     def test_missing_mobile_without_reason_is_refused(self):
         spec = self.spec()
         del spec["sections"][1]["mobile_missing"]

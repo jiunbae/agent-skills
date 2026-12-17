@@ -41,8 +41,11 @@ them the way a user meets them. Each becomes one section with its own number `NN
 ### 3. Prepare the capture environment
 
 Start the app locally (or on a disposable environment) with a test account and seeded
-test data. Use the `playwright` skill for the browser. Turn off animations and dismiss
-banners that would cover the UI.
+test data. Drive the browser with Playwright: the project's own install, or a scratch
+folder with `npm i playwright` outside the repo. If the package wants a browser build
+that is not downloaded, point `chromium.launch({ executablePath })` at a Chromium that
+is already in the Playwright cache instead of downloading another. Turn off animations
+and dismiss banners that would cover the UI.
 
 ### 4. Capture PC and mobile with numbered callouts
 

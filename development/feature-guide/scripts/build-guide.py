@@ -184,9 +184,11 @@ def render(spec: dict, base: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("spec", help="guide spec JSON")
-    parser.add_argument("-o", "--output", required=True, help="output HTML file")
-    parser.add_argument("--check", action="store_true", help="validate only")
+    parser.add_argument("-o", "--output", help="output HTML file (required unless --check)")
+    parser.add_argument("--check", action="store_true", help="validate only; writes nothing")
     args = parser.parse_args(argv)
+    if not args.check and not args.output:
+        parser.error("-o/--output is required unless --check is given")
     spec_path = Path(args.spec)
     try:
         spec = json.loads(spec_path.read_text(encoding="utf-8"))

@@ -16,6 +16,12 @@ Nothing below has been tagged. The most recent `v*` tag is `v2026.12.10.1`
 tag is cut, rename this heading to that tag's version and date and open a new
 empty `[Unreleased]` section above it.
 
+### Fixed
+- `feature-guide`: `build-guide.py guide.json --check` no longer demands `-o`, so the
+  command in SKILL.md works as written; `--check` writes nothing, and a build without
+  `-o` is a usage error. SKILL.md now says how to get Playwright for the captures
+  instead of naming a `playwright` skill that is not part of this repository.
+
 ### Added
 - `static/AI_API.sample.md`: a template for a personal `AI_API.md` with the
   main and fallback model, a per-project free-quota table, and routing rules
