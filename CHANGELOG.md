@@ -16,6 +16,21 @@ Nothing below has been tagged. The most recent `v*` tag is `v2026.12.10.1`
 tag is cut, rename this heading to that tag's version and date and open a new
 empty `[Unreleased]` section above it.
 
+### Changed
+- `feature-guide`: the guide now draws numbered, colour-coded boxes over clean captures.
+  Readers switch each capture between numbered, original and side-by-side views, pick
+  the stroke (remembered), and hover a list item to light up its box. `annotate.js` gains
+  `measure()` (layout only), a palette per number with a white halo, badges placed off
+  other boxes, and `go`, `index`, `up`, `rect` and `pad` on targets. A `go` makes an area
+  clickable: it opens another capture (a dialog, tab or expanded state) in the same frame
+  with back and reset, and the list follows the state. A **flow** tab (`#flow`) draws all
+  links as one graph per group, with a preview that shows the capture, its list and its
+  actions and steps with ←/→. `build-guide.py` adds `--stroke`, `--links`, a `states`
+  section in the spec and WebP images when `cwebp` or ImageMagick is installed. Layouts
+  painted by `annotate()` still build as flat images.
+- `static-artifact`: pages that cite code link the checked commit and path on the code
+  host, and keep local paths out.
+
 ### Fixed
 - `feature-guide`: `build-guide.py guide.json --check` no longer demands `-o`, so the
   command in SKILL.md works as written; `--check` writes nothing, and a build without

@@ -59,7 +59,7 @@ class BuildGuideTests(unittest.TestCase):
 
     def test_builds_a_single_self_contained_file(self):
         out = self.base / "guide.html"
-        code = build_guide.main([str(self.write(self.spec())), "-o", str(out)])
+        code = build_guide.main([str(self.write(self.spec())), "-o", str(out), "--image", "original"])
         self.assertEqual(code, 0)
         page = out.read_text(encoding="utf-8")
         self.assertEqual(page.count("data:image/png;base64,"), 3)
@@ -185,14 +185,17 @@ class AnnotateTests(unittest.TestCase):
         self.assertEqual(result["viewport"], {"width": 1440, "height": 900})
         found = {a["n"]: a for a in result["annotations"]}
         self.assertEqual(found[1]["found_by"], "selector")
-        self.assertEqual(found[1]["box"], {"x": 10, "y": 10, "width": 80, "height": 30})
+        self.assertEqual(found[1]["box"], {"x": 6, "y": 6, "width": 88, "height": 38}, "4 px padding by default")
+        self.assertEqual(found[1]["color"], "#e5484d")
+        self.assertEqual(found[2]["color"], "#3e63dd")
         self.assertEqual(found[2]["found_by"], "aria-label")
         self.assertEqual(found[3]["found_by"], "text")
-        self.assertEqual(found[3]["box"]["width"], 60, "the exact, smallest text match wins")
+        self.assertEqual(found[3]["box"]["width"], 68, "the exact, smallest text match wins")
         self.assertEqual(result["missing"], [{"n": 4, "tried": ["text"]}])
         self.assertEqual(out["rejected"], 3)
         self.assertEqual(out["layers"], 1)
         self.assertEqual(out["children"], 6, "a box and a badge per found target")
+        self.assertEqual(result["mode"], "drawn")
 
 
 if __name__ == "__main__":

@@ -22,6 +22,10 @@ runs anywhere `python3` exists.
 - **Credentials stay in the environment.** Never print, echo or paste their values. If
   they are missing, fetch them with the `vault-secrets` skill into the environment of the
   one command that needs them.
+- **Cite code by commit.** When a page points at source code, link the commit you checked
+  and the file path on the code host (for example
+  `https://github.com/<owner>/<repo>/blob/<sha>/<path>`), not a branch that moves. Keep
+  local paths (`/Users/...`, worktree folders, symlinks) out of anything you publish.
 - **One self-contained file.** Inline images (data URIs), CSS and scripts. The dry run
   warns about local `src`/`href` references that would break after upload, and about
   strings that look like secrets. Resolve every warning before `--execute`.

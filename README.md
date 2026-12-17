@@ -191,7 +191,7 @@ The same form works for any other catalog entry, for example
 |-------|-------------|
 | `appstore-screenshots` | App Store screenshot capture/upload and authenticated ASC inspection |
 | `context-worktree` | Auto git worktree per task |
-| `feature-guide` | One-page feature guide from code-derived features and numbered PC/mobile captures |
+| `feature-guide` | One-page feature guide from code-derived features and numbered PC/mobile captures (original/side-by-side views, click-through states, flow tab) |
 | `git-commit-pr` | Git commit & PR generation guide |
 | `grill-me` | Adversarial plan questioning before implementation |
 | `iac-deploy-prep` | IaC deployment prep (K8s, Dockerfile, CI/CD) |

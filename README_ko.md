@@ -172,7 +172,7 @@ node ~/.claude/skills/air-workbench/scripts/air.mjs workbench
 |------|------|
 | `appstore-screenshots` | App Store 스크린샷 캡처·업로드 및 ASC 인증 조회 |
 | `context-worktree` | 작업별 git worktree 자동 생성 |
-| `feature-guide` | 코드 기준 기능 목록과 번호 주석 PC·모바일 캡처로 만드는 한 장짜리 기능 가이드 |
+| `feature-guide` | 코드 기준 기능 목록과 번호 주석 PC·모바일 캡처로 만드는 한 장짜리 기능 가이드(원본·나란히 보기, 화면 이동, 플로우 탭) |
 | `git-commit-pr` | Git 커밋 및 PR 생성 가이드 |
 | `grill-me` | 구현 전 계획을 반대 관점에서 검증 |
 | `iac-deploy-prep` | IaC 배포 준비 (K8s, Dockerfile, CI/CD) |
