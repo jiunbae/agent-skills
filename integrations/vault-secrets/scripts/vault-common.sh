@@ -5,7 +5,7 @@ readonly APPROVED_BW_SERVER="https://vault.jiun.dev"
 readonly VAULT_SESSION_DIR="${HOME:?HOME is required}/.cache/vault-secrets"
 readonly VAULT_SESSION_FILE="${VAULT_SESSION_DIR}/bw-session"
 readonly VAULT_BW_DATA_BACKUP_FILE="${VAULT_SESSION_DIR}/bw-data.pre-sync.json"
-readonly VAULT_SESSION_TTL_SECONDS=43200
+readonly VAULT_SESSION_TTL_SECONDS=2592000
 VERIFIED_BW_STATUS=""
 BW_DATA_FILE=""
 BW_DATA_BACKUP_AVAILABLE=false
@@ -79,16 +79,44 @@ verify_persisted_server() {
     fi
 }
 
+# 사용자가 셸에서 `bw unlock --raw > ~/.bw_session`으로 만든 세션. 헬퍼의 세션이 죽었을 때 이것을 받아들인다.
+readonly VAULT_USER_SESSION_FILE="${HOME:?HOME is required}/.bw_session"
+
+# ~/.bw_session이 안전하고(0600, 내 소유, 심볼릭 링크 아님) 실제로 unlocked 상태면 헬퍼 세션으로 채택한다.
+adopt_user_session() {
+    local f="$VAULT_USER_SESSION_FILE" owner mode candidate status
+    [ -f "$f" ] && [ ! -L "$f" ] || return 1
+    owner=$(stat_uid "$f") || return 1
+    mode=$(stat_mode "$f") || return 1
+    [ "$owner" = "$(id -u)" ] && [ "$mode" = "600" ] && [ -s "$f" ] || return 1
+    IFS= read -r candidate < "$f"
+    [ -n "$candidate" ] || return 1
+    status=$(BW_SESSION="$candidate" bw status 2>/dev/null | jq -r '.status' 2>/dev/null) || return 1
+    [ "$status" = "unlocked" ] || return 1
+    store_session "$candidate" || return 1
+    export BW_SESSION="$candidate"
+    echo "Adopted the session from ~/.bw_session." >&2
+}
+
 require_approved_unlocked_session() {
     local status
 
     if ! load_session || [ -z "${BW_SESSION:-}" ]; then
-        echo "Error: no valid Vaultwarden session." >&2
-        echo "Ask the user to run: vault-status.sh unlock" >&2
-        return 1
+        if ! adopt_user_session; then
+            echo "Error: no valid Vaultwarden session." >&2
+            echo "Ask the user to run: vault-status.sh unlock" >&2
+            return 1
+        fi
     fi
     verify_persisted_server || return 1
     status=$(printf '%s' "$VERIFIED_BW_STATUS" | jq -r '.status')
+    if [ "$status" != "unlocked" ]; then
+        # 헬퍼 세션은 살아 있는데 서버가 locked라고 하면(세션 무효화), 사용자 세션으로 한 번 더.
+        if adopt_user_session; then
+            verify_persisted_server || return 1
+            status=$(printf '%s' "$VERIFIED_BW_STATUS" | jq -r '.status')
+        fi
+    fi
     if [ "$status" != "unlocked" ]; then
         echo "Error: Vaultwarden is locked." >&2
         echo "Ask the user to run: vault-status.sh unlock" >&2

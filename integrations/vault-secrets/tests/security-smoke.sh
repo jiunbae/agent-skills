@@ -163,6 +163,70 @@ HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" \
 grep -qx 'test-login-secret' "$TEST_ROOT/login-password.out" ||
     fail "login.password was not retrieved"
 
+# Exercise delegated reads without installing or authenticating a system router.
+# Only this disposable helper copy points to the fake router.
+FAKE_ROUTER="$TEST_ROOT/router.py"
+cat > "$FAKE_ROUTER" <<'PY'
+import os
+import sys
+with open(os.environ['ROUTER_FAKE_LOG'], 'a') as f:
+    f.write('router called\n')
+mode = os.environ['ROUTER_FAKE_MODE']
+if mode == 'success':
+    print('delegated-test-secret')
+elif mode == 'missing':
+    raise SystemExit(64)
+else:
+    raise SystemExit(23)
+PY
+chmod 700 "$FAKE_ROUTER"
+SCOPED_HELPER="$TEST_ROOT/scoped-get-field.sh"
+sed -e "s|/usr/local/libexec/vault-automation/read-router.py|$FAKE_ROUTER|g" \
+    -e "s|/usr/local/etc/vault-automation/routing.json|$TEST_ROOT/routing.json|g" \
+    "$GET_HELPER" > "$SCOPED_HELPER"
+printf '%s\n' '{}' > "$TEST_ROOT/routing.json"
+chmod 700 "$SCOPED_HELPER"
+ln -s "$INTEGRATION_DIR/scripts/vault-common.sh" "$TEST_ROOT/vault-common.sh"
+export ROUTER_FAKE_LOG="$TEST_ROOT/router.log"
+: > "$BW_FAKE_LOG"
+HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" ROUTER_FAKE_MODE=success \
+    "$SCOPED_HELPER" "Test Item" test-field > "$TEST_ROOT/scoped.out"
+grep -qx 'delegated-test-secret' "$TEST_ROOT/scoped.out" || fail "delegated field was not delivered"
+assert_no_bw_call
+
+: > "$BW_FAKE_LOG"
+delegated_status=0
+HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" ROUTER_FAKE_MODE=fail \
+    "$SCOPED_HELPER" "Test Item" test-field > "$TEST_ROOT/scoped-failure.out" 2>/dev/null || delegated_status=$?
+[ "$delegated_status" = 23 ] || fail "delegated failure status was not preserved"
+[ ! -s "$TEST_ROOT/scoped-failure.out" ] || fail "delegated failure returned a field"
+assert_no_bw_call
+
+: > "$BW_FAKE_LOG"
+HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" ROUTER_FAKE_MODE=missing \
+    "$SCOPED_HELPER" "Test Item" login.password > "$TEST_ROOT/legacy.out"
+grep -qx 'test-login-secret' "$TEST_ROOT/legacy.out" || fail "unmigrated legacy read stopped working"
+grep -qx 'status' "$BW_FAKE_LOG" || fail "legacy read skipped persisted-origin verification"
+
+: > "$BW_FAKE_LOG"
+: > "$ROUTER_FAKE_LOG"
+if HOME="$TEST_HOME" BW_SERVER="https://attacker.example" ROUTER_FAKE_MODE=success \
+    "$SCOPED_HELPER" "Test Item" test-field >/dev/null 2>&1; then
+    fail "delegated read accepted an unapproved origin"
+fi
+assert_no_bw_call
+[ ! -s "$ROUTER_FAKE_LOG" ] || fail "router ran before origin validation"
+
+# A missing router after deployment must not silently use master credentials.
+mv "$FAKE_ROUTER" "$FAKE_ROUTER.disabled"
+: > "$BW_FAKE_LOG"
+if HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" ROUTER_FAKE_MODE=success \
+    "$SCOPED_HELPER" "Test Item" test-field >/dev/null 2>&1; then
+    fail "missing deployed router was accepted"
+fi
+assert_no_bw_call
+mv "$FAKE_ROUTER.disabled" "$FAKE_ROUTER"
+
 # Item secrets travel through stdin, not jq/bw arguments or helper output.
 : > "$BW_FAKE_LOG"
 printf '%s\n' "test-password" |
@@ -175,13 +239,13 @@ fi
 jq -e '.login.password == "test-password" and .folderId == "test-folder"' \
     "$BW_FAKE_CAPTURE" >/dev/null || fail "stdin secret was not encoded correctly"
 
-# The documented IaC folder is the real default.
+# The current Infra folder is resolved by name rather than a stale folder ID.
 printf '%s\n' "test-password" |
     env -u BW_FOLDER_ID HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" \
         "$SET_HELPER" login "Default Folder" --username "test-user" --password-stdin \
         >/dev/null
-jq -e '.folderId == "db11d65c-c0d0-4131-8687-4995f1df60cf"' \
-    "$BW_FAKE_CAPTURE" >/dev/null || fail "IaC folder default was not applied"
+jq -e '.folderId == "infra-folder"' \
+    "$BW_FAKE_CAPTURE" >/dev/null || fail "Infra folder default was not applied"
 
 # A sync that produces unreadable data restores the protected pre-sync cache.
 new_home sync-rollback
