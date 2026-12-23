@@ -38,6 +38,8 @@ empty `[Unreleased]` section above it.
   instead of naming a `playwright` skill that is not part of this repository.
 
 ### Added
+- `check-background-export` compares a worker’s JSON string result with a
+  reference CSV and reports the first differing byte without printing rows.
 - `static/AI_API.sample.md`: a template for a personal `AI_API.md` with the
   main and fallback model, a per-project free-quota table, and routing rules
   that never switch to paid keys automatically. `static/README.md` lists it, and
