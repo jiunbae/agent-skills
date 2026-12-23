@@ -223,4 +223,95 @@ if find "$TEST_HOME/.cache/vault-secrets" -name '.bw-session.*' -print -quit | g
     fail "atomic-session temporary file survived"
 fi
 
+# ---------------------------------------------------------------------------
+# Read-only fallback to a user-created ~/.bw_session.
+HELPER_SESSION=".cache/vault-secrets/bw-session"
+
+run_helper() {
+    HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" BW_FAKE_REQUIRE_SESSION=1 "$@" \
+        > "$TEST_ROOT/user.out" 2> "$TEST_ROOT/user.err" </dev/null
+}
+
+assert_reads_work() {
+    run_helper "$STATUS_HELPER" check || fail "$1: check failed"
+    run_helper "$GET_HELPER" "Test Item" "test-field" || fail "$1: field read failed"
+    grep -qx 'test-field-secret' "$TEST_ROOT/user.out" || fail "$1: wrong field value"
+    run_helper "$LIST_HELPER" "Test" || fail "$1: field listing failed"
+    if grep -q 'test-session' "$TEST_ROOT/user.out" "$TEST_ROOT/user.err"; then
+        fail "$1: raw session was printed"
+    fi
+}
+
+assert_reads_refused() {
+    if run_helper "$STATUS_HELPER" check; then fail "$1: check succeeded"; fi
+    if run_helper "$GET_HELPER" "Test Item" "test-field"; then fail "$1: field read succeeded"; fi
+    if run_helper "$LIST_HELPER" "Test"; then fail "$1: field listing succeeded"; fi
+    if grep -qE '^(get|list)' "$BW_FAKE_LOG"; then fail "$1: item data was requested"; fi
+}
+
+# It is used in place, without a trailing newline, and never copied or changed.
+new_home user-session
+printf '%s' "test-session" > "$TEST_HOME/.bw_session"
+chmod 600 "$TEST_HOME/.bw_session"
+assert_reads_work "user session"
+[ ! -e "$TEST_HOME/$HELPER_SESSION" ] || fail "user session was stored as the helper session"
+[ "$(cat "$TEST_HOME/.bw_session")" = "test-session" ] || fail "user session file was changed"
+if grep -qE '^(lock|logout|unlock|login|sync|config)' "$BW_FAKE_LOG"; then
+    fail "a read changed the vault state"
+fi
+
+# Mutations and sync still require the helper session.
+if run_helper "$SET_HELPER" note "Test Note" --field "key=value"; then
+    fail "create accepted ~/.bw_session"
+fi
+if run_helper "$STATUS_HELPER" sync; then fail "sync accepted ~/.bw_session"; fi
+if grep -qE '^(create|sync)' "$BW_FAKE_LOG"; then fail "a mutation ran on ~/.bw_session"; fi
+
+# A helper session that a newer unlock invalidated falls through, untouched.
+new_home user-session-stale-helper
+printf '%s\n' "stale-session" > "$TEST_HOME/$HELPER_SESSION"
+printf '%s\n' "test-session" > "$TEST_HOME/.bw_session"
+chmod 600 "$TEST_HOME/$HELPER_SESSION" "$TEST_HOME/.bw_session"
+assert_reads_work "stale helper session"
+grep -qx 'stale-session' "$TEST_HOME/$HELPER_SESSION" || fail "helper session was overwritten"
+
+# The helper-session TTL still applies: the expired file goes, the user file stays.
+new_home user-session-expired-helper
+printf '%s\n' "test-session" > "$TEST_HOME/$HELPER_SESSION"
+printf '%s\n' "test-session" > "$TEST_HOME/.bw_session"
+chmod 600 "$TEST_HOME/$HELPER_SESSION" "$TEST_HOME/.bw_session"
+touch -t 200001010000 "$TEST_HOME/$HELPER_SESSION"
+assert_reads_work "expired helper session"
+[ ! -e "$TEST_HOME/$HELPER_SESSION" ] || fail "expired helper session survived"
+[ -s "$TEST_HOME/.bw_session" ] || fail "user session file was removed"
+
+# Unsafe or dead user sessions are refused and left in place.
+new_home user-session-mode
+printf '%s\n' "test-session" > "$TEST_HOME/.bw_session"
+chmod 644 "$TEST_HOME/.bw_session"
+assert_reads_refused "user session mode 0644"
+
+new_home user-session-symlink
+printf '%s\n' "test-session" > "$TEST_ROOT/user-target"
+chmod 600 "$TEST_ROOT/user-target"
+ln -s "$TEST_ROOT/user-target" "$TEST_HOME/.bw_session"
+assert_reads_refused "user session symlink"
+[ -L "$TEST_HOME/.bw_session" ] || fail "user session symlink was removed"
+
+new_home user-session-dead
+printf '%s\n' "dead-session" > "$TEST_HOME/.bw_session"
+chmod 600 "$TEST_HOME/.bw_session"
+assert_reads_refused "dead user session"
+grep -q 'no valid Vaultwarden session' "$TEST_ROOT/user.err" || fail "missing unlock guidance"
+
+new_home user-session-origin
+printf '%s\n' "test-session" > "$TEST_HOME/.bw_session"
+chmod 600 "$TEST_HOME/.bw_session"
+export BW_FAKE_SERVER="https://attacker.example"
+assert_reads_refused "user session on another origin"
+unset BW_FAKE_SERVER
+
+new_home no-session
+assert_reads_refused "no session"
+
 echo "security smoke tests: PASS"

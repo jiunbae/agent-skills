@@ -4,6 +4,13 @@ set -euo pipefail
 
 printf '%s\n' "$*" >> "$BW_FAKE_LOG"
 
+# Real bw cannot return item data without a live session; opt in to that here.
+if [ "${BW_FAKE_REQUIRE_SESSION:-0}" = "1" ] && [ "${BW_SESSION:-}" != "test-session" ]; then
+    case "${1:-}" in
+        get|list|create|sync) exit 1 ;;
+    esac
+fi
+
 case "${1:-}" in
     status)
         fake_server="${BW_FAKE_SERVER:-https://vault.jiun.dev}"
