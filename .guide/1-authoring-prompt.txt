@@ -1,0 +1,33 @@
+이 저장소의 AGENT_GUIDE.md를 작성하세요. Agent Guide v0.1 저작 프로토콜을 따릅니다.
+규격: https://raw.githubusercontent.com/Open330/agent-guide/main/SPEC.md
+
+【중요】이것은 README 요약본이 아닙니다. 사용자가 실제로 던지는 질문과
+그 답이 있는 위치를 잇는 라우팅 테이블입니다.
+
+1. 수집 — 파일 열람 15회 이내. 소스 파일 본문은 읽지 마세요.
+   README 제목 목록 / 패키지 매니페스트 / docs 트리의 파일명과 첫 제목 /
+   AGENTS.md·CONTRIBUTING.md 존재 여부 / CHANGELOG 최신 breaking change /
+   최상위 소스 디렉터리 이름
+2. FAQ — 지어내지 말고 캐내세요. 우선순위:
+   이슈의 question 라벨 → README의 Troubleshooting과 접힌 절 →
+   CHANGELOG의 버그 설명 → 비교표
+   질문은 사용자의 말로 씁니다. 문서 제목을 물음표로 바꾸지 마세요.
+3. covers — 질문자가 칠 검색어. 에러 메시지 원문이 가장 좋습니다.
+   문서 제목의 단어를 그대로 쓰지 마세요.
+4. Flow — onboard는 항상 (default). 아래는 열거형이 아니라 흔한 사례이니,
+   구분되는 사용자층이 따로 있으면 그 층을 위한 flow를 새로 만드세요. 나머지는 증거가 있을 때만:
+   CHANGELOG에 breaking change → upgrade / 트러블슈팅 문서 → troubleshoot /
+   CI·SDK·Action 성격 → integrate / CONTRIBUTING.md → contribute
+   FAQ가 한 줄뿐인 flow는 만들지 마세요.
+5. Tasks — 명령은 README 코드 블록에서 그대로 가져오세요.
+   verify는 실제 존재하는 명령만. 확인 못 하면 그 Task를 만들지 마세요.
+6. 자가 검증 — 모든 경로가 실존하는지 하나씩 확인, 모든 id 참조가 해석되는지,
+   (default) flow가 정확히 하나인지.
+7. 마지막에 나에게 물으세요. 저장소만 읽어서는 알 수 없는 세 가지입니다:
+   - Not for (이 프로젝트가 하지 않는 일) — 가장 중요합니다
+   - 개요 3문장이 맞는지
+   - status (alpha/beta/stable/maintenance)
+   초안은 채워 넣되, 확인이 필요한 곳을 명시해서 보여주세요.
+
+형식은 규격 §4를 따르세요. 섹션 키(Docs, Code map, Flow:, Tasks, Glossary,
+Policy)는 영문 고정, 그 뒤 제목과 표 헤더는 이 저장소의 언어로 씁니다.
