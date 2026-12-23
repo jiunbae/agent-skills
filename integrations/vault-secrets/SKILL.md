@@ -25,6 +25,8 @@ The server must remain on Vaultwarden 1.37.0 or newer when using Bitwarden clien
 
 `check` also decodes active and trashed item lists. An unlocked session is not considered ready when item decoding fails.
 
+`check`, `vault-get-field.sh` and `vault-list-fields.sh` use the helper session first. When it is missing, expired or locked, they read `~/.bw_session` (created by the user with `bw unlock --raw > ~/.bw_session`; it must be a regular file owned by the user with mode `0600`). They never copy or change that file. `vault-set.sh` and `sync` accept the helper session only, so a successful `check` through `~/.bw_session` does not mean they will work.
+
 ## Retrieve a secret
 
 ```bash

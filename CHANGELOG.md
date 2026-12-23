@@ -32,6 +32,11 @@ empty `[Unreleased]` section above it.
   host, and keep local paths out.
 
 ### Fixed
+- `vault-secrets`: `vault-status.sh check`, `vault-get-field.sh` and
+  `vault-list-fields.sh` fall back to a user-created `~/.bw_session` when the helper
+  session is missing, expired or locked, so an unlocked vault is no longer reported as
+  locked. The file is only read. Mutations, sync and the 12-hour helper-session TTL
+  are unchanged.
 - `feature-guide`: `build-guide.py guide.json --check` no longer demands `-o`, so the
   command in SKILL.md works as written; `--check` writes nothing, and a build without
   `-o` is a usage error. SKILL.md now says how to get Playwright for the captures

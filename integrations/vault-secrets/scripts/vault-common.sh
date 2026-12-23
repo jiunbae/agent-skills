@@ -96,6 +96,54 @@ require_approved_unlocked_session() {
     fi
 }
 
+# Read-only fallback for `check`, vault-get-field.sh and vault-list-fields.sh: the
+# session the user created with `bw unlock --raw > ~/.bw_session`. It is exported
+# to this process only. It is never stored as the helper session, so the helper
+# session file and VAULT_SESSION_TTL_SECONDS are unaffected.
+# On success VERIFIED_BW_STATUS holds the verified, unlocked status.
+read_user_session() {
+    local f="$HOME/.bw_session" owner mode candidate=""
+    [ -f "$f" ] && [ ! -L "$f" ] && [ -s "$f" ] || return 1
+    owner=$(stat_uid "$f") || return 1
+    mode=$(stat_mode "$f") || return 1
+    if [ "$owner" != "$(id -u)" ] || [ "$mode" != "600" ]; then
+        echo "Note: ignoring ~/.bw_session; it must be owned by you with mode 0600." >&2
+        return 1
+    fi
+    IFS= read -r candidate < "$f" || [ -n "$candidate" ] || return 1
+    [ -n "$candidate" ] || return 1
+
+    export BW_SESSION="$candidate"
+    if verify_persisted_server &&
+       [ "$(printf '%s' "$VERIFIED_BW_STATUS" | jq -r '.status')" = "unlocked" ]; then
+        echo "Using the session from ~/.bw_session (read-only)." >&2
+        return 0
+    fi
+    unset BW_SESSION
+    return 1
+}
+
+# Session gate for commands that only read. The helper session wins; otherwise
+# fall back to ~/.bw_session. Mutations and sync keep using
+# require_approved_unlocked_session, which accepts the helper session only.
+require_approved_read_session() {
+    local reason="no valid Vaultwarden session."
+
+    if load_session && [ -n "${BW_SESSION:-}" ]; then
+        verify_persisted_server || return 1
+        if [ "$(printf '%s' "$VERIFIED_BW_STATUS" | jq -r '.status')" = "unlocked" ]; then
+            return 0
+        fi
+        reason="Vaultwarden is locked."
+    fi
+    unset BW_SESSION
+    read_user_session && return 0
+
+    echo "Error: $reason" >&2
+    echo "Ask the user to run: vault-status.sh unlock" >&2
+    return 1
+}
+
 verify_vault_readable() {
     if ! bw list items >/dev/null 2>&1 ||
        ! bw list items --trash >/dev/null 2>&1; then

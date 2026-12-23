@@ -99,6 +99,10 @@ check_status() {
     local status_json status last_sync
     status_json=$(get_status)
     status=$(printf '%s' "$status_json" | jq -r '.status')
+    if [ "$status" != "unlocked" ] && read_user_session; then
+        status_json="$VERIFIED_BW_STATUS"
+        status="unlocked"
+    fi
     last_sync=$(printf '%s' "$status_json" | jq -r '.lastSync // "Never"')
 
     echo "Session: ${status}, Last sync: ${last_sync}"

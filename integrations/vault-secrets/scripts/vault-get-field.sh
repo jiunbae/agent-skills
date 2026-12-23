@@ -12,7 +12,7 @@ if [ "$#" -ne 2 ]; then
 fi
 
 validate_server
-require_approved_unlocked_session
+require_approved_read_session
 
 bw get item "$1" |
     jq -er --arg field "$2" '

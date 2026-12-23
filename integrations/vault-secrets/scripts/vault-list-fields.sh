@@ -12,7 +12,7 @@ if [ "$#" -ne 1 ]; then
 fi
 
 validate_server
-require_approved_unlocked_session
+require_approved_read_session
 
 bw list items --search "$1" |
     jq -r '.[] | [.id[0:8], .name, ((.fields // []) | map(.name))] | @json'
