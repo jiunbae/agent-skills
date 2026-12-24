@@ -1,15 +1,15 @@
 ---
 name: bm-analyzer
-description: Analyzes the current repository's service from a business model perspective. Multiple BM expert agents (revenue strategist, market analyst, user value analyst, growth strategist) analyze in parallel and suggest monetization strategies. Use for "BM 분석", "수익화 분석", "비즈니스 모델 분석" requests.
+description: Analyzes the current repository's service from a business model perspective. Covers revenue, market, user value and growth perspectives and suggests monetization strategies. Use for "BM 분석", "수익화 분석", "비즈니스 모델 분석" requests.
 ---
 
 # Business Model Analyzer
 
-Multi-agent BM analysis with monetization recommendations.
+BM analysis from four perspectives, with monetization recommendations.
 
-## Expert Agents
+## Perspectives
 
-| Agent | Focus | Output |
+| Perspective | Focus | Output |
 |-------|-------|--------|
 | Revenue Strategist | Pricing, monetization | Revenue model options |
 | Market Analyst | Competition, positioning | Market opportunity |
@@ -26,13 +26,10 @@ Extract from code:
 - Integrations (external services)
 - User flows (auth, onboarding)
 
-### Step 2: Run Expert Agents (parallel)
+### Step 2: Analyze each perspective
 
-Each agent analyzes from their perspective:
-```
-Task: Analyze {project} as {expert_role}
-Output: .context/bm/{agent}.md
-```
+Cover all four perspectives yourself, from the same code evidence. Use parallel
+sub-agents only when the user asks for independent or multi-agent analysis.
 
 ### Step 3: Synthesize
 
@@ -72,6 +69,5 @@ What unique value does this provide?
 
 ## Best Practices
 
-- Run all agents in parallel for speed
 - Prioritize recommendations by feasibility
 - Include rough revenue estimates

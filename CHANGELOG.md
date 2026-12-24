@@ -17,6 +17,8 @@ tag is cut, rename this heading to that tag's version and date and open a new
 empty `[Unreleased]` section above it.
 
 ### Changed
+- `bm-analyzer`: the four perspectives are covered in one pass by default. Parallel
+  sub-agents run only when the user asks for independent or multi-agent analysis.
 - `feature-guide`: the guide now draws numbered, colour-coded boxes over clean captures.
   Readers switch each capture between numbered, original and side-by-side views, pick
   the stroke (remembered), and hover a list item to light up its box. `annotate.js` gains
