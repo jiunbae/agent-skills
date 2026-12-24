@@ -424,14 +424,20 @@ jobs:
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache,mode=max
 
       - name: Update IaC repo image tag
+        env:
+          IAC_GITHUB_TOKEN: ${{ secrets.IAC_GITHUB_TOKEN }}
         run: |
-          git clone https://x-access-token:${{ secrets.IAC_GITHUB_TOKEN }}@github.com/${{ env.IAC_REPO }}.git iac
+          # The helper is saved in iac/.git/config and reads the token from the environment.
+          git clone -c credential.https://github.com.helper='!f() { echo username=x-access-token; echo "password=$IAC_GITHUB_TOKEN"; }; f' \
+            https://github.com/${{ env.IAC_REPO }}.git iac
           cd iac
           sed -i "s/newTag: .*/newTag: ${{ gitea.sha }}/" ${{ env.BASE_PATH }}/kustomization.yaml
           sed -i "s/newTag: .*/newTag: ${{ gitea.sha }}/" ${{ env.DEV_PATH }}/kustomization.yaml
           sed -i "s/newTag: .*/newTag: ${{ gitea.sha }}/" ${{ env.PROD_PATH }}/kustomization.yaml
 
       - name: Commit and push IaC change
+        env:
+          IAC_GITHUB_TOKEN: ${{ secrets.IAC_GITHUB_TOKEN }}
         run: |
           cd iac
           git config user.name "CI Bot"
@@ -447,10 +453,18 @@ jobs:
 
 Use `vault-secrets` skill to get `Gitea API Token (claude-admin)`.
 
+**Secret values in Steps 6–9 never go in command arguments**, where the process table exposes
+them. Load them into unexported shell variables, then pass them on stdin or through
+`<(printf ...)` (`printf` is a shell builtin). Do not paste values into the commands or enable
+`set -x`. Run the blocks in bash or zsh. Set `VAULT_SCRIPTS` to the `scripts/` directory of the
+installed `vault-secrets` skill, and find field names with `vault-list-fields.sh`.
+
 ```bash
-GITEA_TOKEN="<from vault>"
+(
+set -euo pipefail
+GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-admin)" "<token-field>")
 curl -X POST "https://gitea.jiun.dev/api/v1/repos/migrate" \
-  -H "Authorization: token $GITEA_TOKEN" \
+  -H @<(printf 'Authorization: token %s\n' "$GITEA_TOKEN") \
   -H "Content-Type: application/json" \
   -d '{
     "clone_addr": "https://github.com/jiunbae/{app-name}.git",
@@ -460,6 +474,7 @@ curl -X POST "https://gitea.jiun.dev/api/v1/repos/migrate" \
     "mirror": true,
     "mirror_interval": "10m"
   }'
+)
 ```
 
 ### Step 7: Set Up GitHub Webhook
@@ -467,20 +482,18 @@ curl -X POST "https://gitea.jiun.dev/api/v1/repos/migrate" \
 This ensures immediate sync on push (instead of waiting for mirror interval).
 
 ```bash
-GH_TOKEN=$(gh auth token)
-curl -X POST "https://api.github.com/repos/jiunbae/{app-name}/hooks" \
-  -H "Authorization: token $GH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "web",
-    "active": true,
-    "events": ["push"],
-    "config": {
-      "url": "https://gitea-webhook.jiun.dev",
-      "content_type": "json",
-      "insecure_ssl": "0"
-    }
-  }'
+gh api --method POST "repos/jiunbae/{app-name}/hooks" --input - <<'JSON'
+{
+  "name": "web",
+  "active": true,
+  "events": ["push"],
+  "config": {
+    "url": "https://gitea-webhook.jiun.dev",
+    "content_type": "json",
+    "insecure_ssl": "0"
+  }
+}
+JSON
 ```
 
 ### Step 8: Configure Gitea Repo Secrets
@@ -496,31 +509,48 @@ Three secrets needed. Use `vault-secrets` skill to get values:
 **CRITICAL: `IAC_GITHUB_TOKEN` must be a GitHub PAT**, not a Gitea token. The CI pushes to the GitHub IaC repo, which requires GitHub authentication.
 
 ```bash
-GITEA_TOKEN="<from vault>"
-curl -X PUT "https://gitea.jiun.dev/api/v1/repos/jiunbae/{app-name}/actions/secrets/REGISTRY_USERNAME" \
-  -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"data":"admin"}'
+(
+set -euo pipefail
+GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-admin)" "<token-field>")
+REGISTRY_PASSWORD=$("$VAULT_SCRIPTS/vault-get-field.sh" "Docker Registry (registry.jiun.dev)" login.password)
+IAC_GITHUB_TOKEN=$(gh auth token)
 
-curl -X PUT "https://gitea.jiun.dev/api/v1/repos/jiunbae/{app-name}/actions/secrets/REGISTRY_PASSWORD" \
-  -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"data":"<registry password>"}'
+# Reads the secret value from stdin.
+put_secret() {
+  jq -Rs '{data: .}' |
+    curl --fail-with-body -sS -X PUT \
+      "https://gitea.jiun.dev/api/v1/repos/jiunbae/{app-name}/actions/secrets/$1" \
+      -H @<(printf 'Authorization: token %s\n' "$GITEA_TOKEN") \
+      -H "Content-Type: application/json" --data-binary @-
+}
 
-curl -X PUT "https://gitea.jiun.dev/api/v1/repos/jiunbae/{app-name}/actions/secrets/IAC_GITHUB_TOKEN" \
-  -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"data":"<gh auth token>"}'
+printf '%s' "admin" | put_secret REGISTRY_USERNAME
+printf '%s' "$REGISTRY_PASSWORD" | put_secret REGISTRY_PASSWORD
+printf '%s' "$IAC_GITHUB_TOKEN" | put_secret IAC_GITHUB_TOKEN
+)
 ```
 
 ### Step 9: Create K8s Secrets on BOTH Clusters
 
 Secrets are NOT managed by ArgoCD (not sealed). Create manually on each cluster.
+The manifest is rendered locally and sent on stdin, so no value appears in a local or remote
+command line. `--from-env-file` takes one `KEY=value` per line; for a multi-line value (such as a
+private key) use `--from-file=KEY=<(printf '%s' "$VALUE")` in a separate secret, because kubectl
+does not combine the two options.
 
 **Prod cluster (orbstack — arm64):**
 ```bash
 kubectl create namespace {app-name} 2>/dev/null
 
-kubectl create secret generic {app-name}-secrets -n {app-name} \
-  --from-literal=KEY1=value1 --from-literal=KEY2=value2 \
-  --dry-run=client -o yaml | kubectl apply -f -
+(
+set -euo pipefail
+KEY1=$("$VAULT_SCRIPTS/vault-get-field.sh" "<item-name>" "<field-name>")
+KEY2=$("$VAULT_SCRIPTS/vault-get-field.sh" "<item-name>" "<field-name>")
+printf 'KEY1=%s\nKEY2=%s\n' "$KEY1" "$KEY2" |
+  kubectl create secret generic {app-name}-secrets -n {app-name} \
+    --from-env-file=/dev/stdin --dry-run=client -o yaml |
+  kubectl apply -f -
+)
 
 # Copy registry-creds from existing namespace
 kubectl get secret registry-creds -n {existing-ns} -o yaml | \
@@ -529,14 +559,20 @@ kubectl get secret registry-creds -n {existing-ns} -o yaml | \
 
 **Dev cluster (k3s 192.168.32.66 — amd64):**
 ```bash
+ssh debian@192.168.32.66 "sudo kubectl create namespace {app-name} 2>/dev/null"
+
+(
+set -euo pipefail
+KEY1=$("$VAULT_SCRIPTS/vault-get-field.sh" "<item-name>" "<field-name>")
+KEY2=$("$VAULT_SCRIPTS/vault-get-field.sh" "<item-name>" "<field-name>")
+printf 'KEY1=%s\nKEY2=%s\n' "$KEY1" "$KEY2" |
+  kubectl create secret generic {app-name}-secrets -n {app-name} \
+    --from-env-file=/dev/stdin --dry-run=client -o yaml |
+  ssh debian@192.168.32.66 "sudo kubectl apply -f -"
+)
+
+# Copy registry-creds
 ssh debian@192.168.32.66 "
-  sudo kubectl create namespace {app-name} 2>/dev/null
-
-  sudo kubectl create secret generic {app-name}-secrets -n {app-name} \
-    --from-literal=KEY1=value1 --from-literal=KEY2=value2 \
-    --dry-run=client -o yaml | sudo kubectl apply -f -
-
-  # Copy registry-creds
   sudo kubectl get secret registry-creds -n claude-code-cloud-dev -o yaml | \
     sed 's/namespace: .*/namespace: {app-name}/' | sudo kubectl apply -f -
 "
@@ -652,7 +688,7 @@ deployment script doesn't include your app's route, it gets removed.
 ```bash
 # Get current config
 CURRENT=$(curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/cfd_tunnel/$TUNNEL_ID/configurations" \
-  -H "Authorization: Bearer $CF_TOKEN")
+  -H @<(printf 'Authorization: Bearer %s\n' "$CF_TOKEN"))
 
 # Add missing route and PUT back
 echo "$CURRENT" | python3 -c "
@@ -662,7 +698,7 @@ config = data['result']['config']
 config['ingress'].insert(-1, {'hostname': '{app}.jiun.dev', 'service': 'http://traefik.kube-system.svc.cluster.local:80'})
 print(json.dumps({'config': config}))
 " | curl -s -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/cfd_tunnel/$TUNNEL_ID/configurations" \
-  -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d @-
+  -H @<(printf 'Authorization: Bearer %s\n' "$CF_TOKEN") -H "Content-Type: application/json" -d @-
 ```
 
 ### 9. CI Path Filters
