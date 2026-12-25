@@ -34,6 +34,10 @@ empty `[Unreleased]` section above it.
   host, and keep local paths out.
 
 ### Fixed
+- `iac-deploy-prep`: the Gitea, GitHub, Kubernetes and Cloudflare commands and the CI
+  clone step no longer put secret values in command arguments. Values go through stdin,
+  process substitution or a Git credential helper, and a failed vault lookup stops the
+  Gitea and Kubernetes secret steps before anything is written.
 - `vault-secrets`: `vault-status.sh check`, `vault-get-field.sh` and
   `vault-list-fields.sh` fall back to a user-created `~/.bw_session` when the helper
   session is missing, expired or locked, so an unlocked vault is no longer reported as
