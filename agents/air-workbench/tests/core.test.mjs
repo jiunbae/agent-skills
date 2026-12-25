@@ -126,12 +126,18 @@ test("imports representative workflow skills deterministically and ignores fence
     join(ROOT, "business/bm-analyzer/SKILL.md"),
   );
   assert.equal(business.graph.nodes.length, 3);
-  assert.equal(business.graph.nodes[1].mode, "parallel");
+  assert.equal(business.graph.nodes[1].mode, "sequence");
   assert.equal(
     business.graph.nodes.some((node) => node.title === "Value Proposition"),
     false,
     "headings in the fenced output template are not workflow nodes",
   );
+
+  const parallel = importSkillBytes(
+    Buffer.from("---\nname: p\ndescription: p\n---\n\n## Workflow\n\n### Step 1: Read\nA\n\n### Step 2: Review (parallel)\nB\n"),
+    { sourcePath: "p/SKILL.md" },
+  );
+  assert.deepEqual(parallel.graph.nodes.map((node) => node.mode), ["sequence", "parallel"]);
 
   const planner = await importSkillFile(
     join(ROOT, "agents/background-planner/SKILL.md"),
