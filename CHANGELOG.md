@@ -40,6 +40,9 @@ empty `[Unreleased]` section above it.
   Gitea and Kubernetes secret steps before anything is written.
 - `iac-deploy-prep`: the Gitea steps read the `api_token` field of `Gitea API Token
   (claude-deploy)`. They named a vault item that does not exist, so the lookup failed.
+- `iac-deploy-prep`: Step 8 reads the registry username and password from `Docker Registry
+  CI (registry.jiun.dev)` instead of a removed item and a fixed `admin` username, and the
+  Step 6 mirror request exits non-zero when Gitea rejects it.
 - `vault-secrets`: `vault-status.sh check`, `vault-get-field.sh` and
   `vault-list-fields.sh` fall back to a user-created `~/.bw_session` when the helper
   session is missing, expired or locked, so an unlocked vault is no longer reported as
