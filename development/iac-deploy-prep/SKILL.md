@@ -463,7 +463,7 @@ installed `vault-secrets` skill, and find field names with `vault-list-fields.sh
 (
 set -euo pipefail
 GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-deploy)" api_token)
-curl -X POST "https://gitea.jiun.dev/api/v1/repos/migrate" \
+curl --fail-with-body -sS -X POST "https://gitea.jiun.dev/api/v1/repos/migrate" \
   -H @<(printf 'Authorization: token %s\n' "$GITEA_TOKEN") \
   -H "Content-Type: application/json" \
   -d '{
@@ -502,8 +502,8 @@ Three secrets needed. Use `vault-secrets` skill to get values:
 
 | Secret | Source in Vault |
 |--------|----------------|
-| `REGISTRY_USERNAME` | `Docker Registry (registry.jiun.dev)` → username |
-| `REGISTRY_PASSWORD` | `Docker Registry (registry.jiun.dev)` → password |
+| `REGISTRY_USERNAME` | `Docker Registry CI (registry.jiun.dev)` → `login.username` |
+| `REGISTRY_PASSWORD` | `Docker Registry CI (registry.jiun.dev)` → `login.password` |
 | `IAC_GITHUB_TOKEN` | `gh auth token` (GitHub PAT, NOT Gitea token) |
 
 **CRITICAL: `IAC_GITHUB_TOKEN` must be a GitHub PAT**, not a Gitea token. The CI pushes to the GitHub IaC repo, which requires GitHub authentication.
@@ -512,7 +512,11 @@ Three secrets needed. Use `vault-secrets` skill to get values:
 (
 set -euo pipefail
 GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-deploy)" api_token)
-REGISTRY_PASSWORD=$("$VAULT_SCRIPTS/vault-get-field.sh" "Docker Registry (registry.jiun.dev)" login.password)
+# A lookup by this name also matches a deprecated item and fails, so resolve the exact name to its ID.
+REGISTRY_ITEM=$("$VAULT_SCRIPTS/vault-list-fields.sh" "Docker Registry CI (registry.jiun.dev)" |
+  jq -er 'select(.[1] == "Docker Registry CI (registry.jiun.dev)") | .[0]')
+REGISTRY_USERNAME=$("$VAULT_SCRIPTS/vault-get-field.sh" "$REGISTRY_ITEM" login.username)
+REGISTRY_PASSWORD=$("$VAULT_SCRIPTS/vault-get-field.sh" "$REGISTRY_ITEM" login.password)
 IAC_GITHUB_TOKEN=$(gh auth token)
 
 # Reads the secret value from stdin.
@@ -524,7 +528,7 @@ put_secret() {
       -H "Content-Type: application/json" --data-binary @-
 }
 
-printf '%s' "admin" | put_secret REGISTRY_USERNAME
+printf '%s' "$REGISTRY_USERNAME" | put_secret REGISTRY_USERNAME
 printf '%s' "$REGISTRY_PASSWORD" | put_secret REGISTRY_PASSWORD
 printf '%s' "$IAC_GITHUB_TOKEN" | put_secret IAC_GITHUB_TOKEN
 )
