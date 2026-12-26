@@ -451,7 +451,7 @@ jobs:
 
 ### Step 6: Create Gitea Mirror
 
-Use `vault-secrets` skill to get `Gitea API Token (claude-admin)`.
+Use `vault-secrets` skill to get the `api_token` field of `Gitea API Token (claude-deploy)`.
 
 **Secret values in Steps 6–9 never go in command arguments**, where the process table exposes
 them. Load them into unexported shell variables, then pass them on stdin or through
@@ -462,7 +462,7 @@ installed `vault-secrets` skill, and find field names with `vault-list-fields.sh
 ```bash
 (
 set -euo pipefail
-GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-admin)" "<token-field>")
+GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-deploy)" api_token)
 curl -X POST "https://gitea.jiun.dev/api/v1/repos/migrate" \
   -H @<(printf 'Authorization: token %s\n' "$GITEA_TOKEN") \
   -H "Content-Type: application/json" \
@@ -511,7 +511,7 @@ Three secrets needed. Use `vault-secrets` skill to get values:
 ```bash
 (
 set -euo pipefail
-GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-admin)" "<token-field>")
+GITEA_TOKEN=$("$VAULT_SCRIPTS/vault-get-field.sh" "Gitea API Token (claude-deploy)" api_token)
 REGISTRY_PASSWORD=$("$VAULT_SCRIPTS/vault-get-field.sh" "Docker Registry (registry.jiun.dev)" login.password)
 IAC_GITHUB_TOKEN=$(gh auth token)
 
