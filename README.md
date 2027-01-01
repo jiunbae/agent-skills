@@ -190,6 +190,7 @@ The same form works for any other catalog entry, for example
 | Skill | Description |
 |-------|-------------|
 | `appstore-screenshots` | App Store screenshot capture/upload and authenticated ASC inspection |
+| `check-background-export` | Compare a saved worker result with the original CSV download byte for byte |
 | `context-worktree` | Auto git worktree per task |
 | `feature-guide` | One-page feature guide from code-derived features and numbered PC/mobile captures (original/side-by-side views, click-through states, flow tab) |
 | `git-commit-pr` | Git commit & PR generation guide |
