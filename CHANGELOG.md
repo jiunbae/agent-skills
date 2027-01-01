@@ -43,6 +43,11 @@ empty `[Unreleased]` section above it.
 - `iac-deploy-prep`: Step 8 reads the registry username and password from `Docker Registry
   CI (registry.jiun.dev)` instead of a removed item and a fixed `admin` username, and the
   Step 6 mirror request exits non-zero when Gitea rejects it.
+- `vault-secrets`: `vault-set.sh` creates items through a user-created `~/.bw_session`
+  when the helper session is missing, expired or locked. `sync` still needs the helper
+  session. The built-in default folder ID, which no longer existed, is gone: `--folder`
+  and `BW_FOLDER_ID` take an ID or an exact name, the folder is checked before anything
+  is created, and with neither the item is saved without a folder.
 - `vault-secrets`: `vault-status.sh check`, `vault-get-field.sh` and
   `vault-list-fields.sh` fall back to a user-created `~/.bw_session` when the helper
   session is missing, expired or locked, so an unlocked vault is no longer reported as

@@ -175,13 +175,34 @@ fi
 jq -e '.login.password == "test-password" and .folderId == "test-folder"' \
     "$BW_FAKE_CAPTURE" >/dev/null || fail "stdin secret was not encoded correctly"
 
-# The documented IaC folder is the real default.
+# Without a configured folder the item is saved without one.
 printf '%s\n' "test-password" |
     env -u BW_FOLDER_ID HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" \
         "$SET_HELPER" login "Default Folder" --username "test-user" --password-stdin \
         >/dev/null
-jq -e '.folderId == "db11d65c-c0d0-4131-8687-4995f1df60cf"' \
-    "$BW_FAKE_CAPTURE" >/dev/null || fail "IaC folder default was not applied"
+jq -e 'has("folderId") and .folderId == null' \
+    "$BW_FAKE_CAPTURE" >/dev/null || fail "default did not save without a folder"
+
+# --folder takes an exact name too, and an unknown or ambiguous one fails before create.
+for type in login note; do
+    if [ "$type" = login ]; then type_args=(--username test-user --password-stdin); else type_args=(--field region=test); fi
+    printf '%s\n' "test-password" |
+        HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" \
+            "$SET_HELPER" "$type" "Named Folder" "${type_args[@]}" --folder "Test Folder" >/dev/null
+    jq -e '.folderId == "test-folder"' "$BW_FAKE_CAPTURE" >/dev/null ||
+        fail "$type: folder name was not resolved"
+    for bad in "Missing" "Twice" "No Folder"; do
+        : > "$BW_FAKE_LOG"
+        if printf '%s\n' "test-password" |
+            HOME="$TEST_HOME" BW_SERVER="$APPROVED_ORIGIN" \
+                "$SET_HELPER" "$type" "Bad Folder" "${type_args[@]}" --folder "$bad" \
+                > /dev/null 2> "$TEST_ROOT/folder.err"; then
+            fail "$type: folder '$bad' was accepted"
+        fi
+        grep -q 'nothing was created' "$TEST_ROOT/folder.err" || fail "$type: unclear folder error"
+        if grep -q '^create' "$BW_FAKE_LOG"; then fail "$type: create ran with folder '$bad'"; fi
+    done
+done
 
 # A sync that produces unreadable data restores the protected pre-sync cache.
 new_home sync-rollback
@@ -224,7 +245,7 @@ if find "$TEST_HOME/.cache/vault-secrets" -name '.bw-session.*' -print -quit | g
 fi
 
 # ---------------------------------------------------------------------------
-# Read-only fallback to a user-created ~/.bw_session.
+# Fallback to a user-created ~/.bw_session for reading and creating items.
 HELPER_SESSION=".cache/vault-secrets/bw-session"
 
 run_helper() {
@@ -246,7 +267,8 @@ assert_reads_refused() {
     if run_helper "$STATUS_HELPER" check; then fail "$1: check succeeded"; fi
     if run_helper "$GET_HELPER" "Test Item" "test-field"; then fail "$1: field read succeeded"; fi
     if run_helper "$LIST_HELPER" "Test"; then fail "$1: field listing succeeded"; fi
-    if grep -qE '^(get|list)' "$BW_FAKE_LOG"; then fail "$1: item data was requested"; fi
+    if run_helper "$SET_HELPER" note "Test Note" --field "region=test"; then fail "$1: create succeeded"; fi
+    if grep -qE '^(get|list|create)' "$BW_FAKE_LOG"; then fail "$1: item data was requested"; fi
 }
 
 # It is used in place, without a trailing newline, and never copied or changed.
@@ -260,12 +282,16 @@ if grep -qE '^(lock|logout|unlock|login|sync|config)' "$BW_FAKE_LOG"; then
     fail "a read changed the vault state"
 fi
 
-# Mutations and sync still require the helper session.
-if run_helper "$SET_HELPER" note "Test Note" --field "key=value"; then
-    fail "create accepted ~/.bw_session"
-fi
+# Creating an item works through it too, still without storing or changing it.
+run_helper "$SET_HELPER" note "Test Note" --field "region=test" ||
+    fail "create refused ~/.bw_session"
+grep -qx 'create item' "$BW_FAKE_LOG" || fail "create did not run on ~/.bw_session"
+[ ! -e "$TEST_HOME/$HELPER_SESSION" ] || fail "create stored the user session"
+[ "$(cat "$TEST_HOME/.bw_session")" = "test-session" ] || fail "create changed the user session file"
+
+# Sync still requires the helper session.
 if run_helper "$STATUS_HELPER" sync; then fail "sync accepted ~/.bw_session"; fi
-if grep -qE '^(create|sync)' "$BW_FAKE_LOG"; then fail "a mutation ran on ~/.bw_session"; fi
+if grep -q '^sync' "$BW_FAKE_LOG"; then fail "sync ran on ~/.bw_session"; fi
 
 # A helper session that a newer unlock invalidated falls through, untouched.
 new_home user-session-stale-helper
