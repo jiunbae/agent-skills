@@ -25,7 +25,7 @@ The server must remain on Vaultwarden 1.37.0 or newer when using Bitwarden clien
 
 `check` also decodes active and trashed item lists. An unlocked session is not considered ready when item decoding fails.
 
-`check`, `vault-get-field.sh` and `vault-list-fields.sh` use the helper session first. When it is missing, expired or locked, they read `~/.bw_session` (created by the user with `bw unlock --raw > ~/.bw_session`; it must be a regular file owned by the user with mode `0600`). They never copy or change that file. `vault-set.sh` and `sync` accept the helper session only, so a successful `check` through `~/.bw_session` does not mean they will work.
+`check`, `vault-get-field.sh`, `vault-list-fields.sh` and `vault-set.sh` use the helper session first. When it is missing, expired or locked, they read `~/.bw_session` (created by the user with `bw unlock --raw > ~/.bw_session`; it must be a regular file owned by the user with mode `0600`). They never copy or change that file. `sync` accepts the helper session only, so a successful `check` through `~/.bw_session` does not mean it will work.
 
 ## Retrieve a secret
 
@@ -78,7 +78,7 @@ printf '%s\n' "$API_KEY"  | ./scripts/vault-set.sh note "API Key" --field-stdin 
 ./scripts/vault-status.sh sync
 ```
 
-The IaC folder is the default destination. Override it only with `--folder <id>` or `BW_FOLDER_ID`. Sync keeps one protected pre-sync CLI cache backup and restores it automatically if sync or item decoding fails.
+Choose the destination with `--folder <id|name>` or `BW_FOLDER_ID`; list the names with `bw list folders`. The folder must already exist, and a name must match exactly one folder. Otherwise the helper stops before creating anything. With neither, the item is saved without a folder. Sync keeps one protected pre-sync CLI cache backup and restores it automatically if sync or item decoding fails.
 
 If creation reports an uncertain result, do not retry immediately. List matching item names first because the server may have committed the item before the client failed to decode its response.
 

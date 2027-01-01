@@ -96,8 +96,8 @@ require_approved_unlocked_session() {
     fi
 }
 
-# Read-only fallback for `check`, vault-get-field.sh and vault-list-fields.sh: the
-# session the user created with `bw unlock --raw > ~/.bw_session`. It is exported
+# Fallback for `check` and the helpers that read or create items: the session the
+# user created with `bw unlock --raw > ~/.bw_session`. It is exported
 # to this process only. It is never stored as the helper session, so the helper
 # session file and VAULT_SESSION_TTL_SECONDS are unaffected.
 # On success VERIFIED_BW_STATUS holds the verified, unlocked status.
@@ -116,17 +116,17 @@ read_user_session() {
     export BW_SESSION="$candidate"
     if verify_persisted_server &&
        [ "$(printf '%s' "$VERIFIED_BW_STATUS" | jq -r '.status')" = "unlocked" ]; then
-        echo "Using the session from ~/.bw_session (read-only)." >&2
+        echo "Using the session from ~/.bw_session." >&2
         return 0
     fi
     unset BW_SESSION
     return 1
 }
 
-# Session gate for commands that only read. The helper session wins; otherwise
-# fall back to ~/.bw_session. Mutations and sync keep using
-# require_approved_unlocked_session, which accepts the helper session only.
-require_approved_read_session() {
+# Session gate for reading and creating items. The helper session wins; otherwise
+# fall back to ~/.bw_session. Sync keeps using require_approved_unlocked_session,
+# which accepts the helper session only, because it rewrites the local cache.
+require_approved_item_session() {
     local reason="no valid Vaultwarden session."
 
     if load_session && [ -n "${BW_SESSION:-}" ]; then

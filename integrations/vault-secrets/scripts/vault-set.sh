@@ -14,8 +14,7 @@
 set -euo pipefail
 
 # 기본 설정
-readonly DEFAULT_IAC_FOLDER_ID="db11d65c-c0d0-4131-8687-4995f1df60cf"
-IAC_FOLDER_ID="${BW_FOLDER_ID:-$DEFAULT_IAC_FOLDER_ID}"
+DEFAULT_FOLDER="${BW_FOLDER_ID:-}"
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=./vault-common.sh
 source "$SCRIPT_DIR/vault-common.sh"
@@ -44,7 +43,8 @@ OPTIONS:
     --uri <url>             Associated URL
     --field <key=value>     Custom field (can be repeated)
     --field-stdin <key>     Read field value from stdin (secure)
-    --folder <id>           Folder ID (default: IaC folder)
+    --folder <id|name>      Existing folder ID or exact name
+                            (default: BW_FOLDER_ID, otherwise no folder)
     --hidden                Make custom fields hidden (default: true)
 
 EXAMPLES:
@@ -77,8 +77,32 @@ EOF
 # 세션 확인
 check_session() {
     export NODE_NO_WARNINGS=1
-    require_approved_unlocked_session || exit 1
+    require_approved_item_session || exit 1
     verify_vault_readable || exit 1
+}
+
+# 폴더 ID 또는 정확한 이름을 실제 폴더 ID로 변환. 생성 전에 확인해야
+# 잘못된 폴더가 "결과 불확실" 오류로 보이지 않는다.
+resolve_folder() {
+    local wanted="$1" folders matches
+
+    if [ -z "$wanted" ]; then
+        echo "Note: no folder given; the item is saved without a folder." >&2
+        return 0
+    fi
+    if ! folders=$(bw list folders 2>/dev/null); then
+        echo -e "${RED}Error: could not list vault folders; nothing was created.${NC}" >&2
+        return 1
+    fi
+    if ! matches=$(printf '%s' "$folders" | jq -er --arg wanted "$wanted" '
+        [.[] | select(.id != null)] as $all |
+        ([$all[] | select(.id == $wanted)] | if length > 0 then . else
+            [$all[] | select(.name == $wanted)] end) |
+        if length == 1 then .[0].id else empty end'); then
+        echo -e "${RED}Error: folder '${wanted}' does not match exactly one vault folder; nothing was created.${NC}" >&2
+        return 1
+    fi
+    printf '%s\n' "$matches"
 }
 
 # 비밀번호 프롬프트 (보안)
@@ -133,7 +157,7 @@ create_login() {
     local password_stdin=false
     local uri=""
     local fields=()
-    local folder_id="$IAC_FOLDER_ID"
+    local folder_id="$DEFAULT_FOLDER"
     local hidden=true
 
     while [[ $# -gt 0 ]]; do
@@ -178,6 +202,8 @@ create_login() {
         esac
     done
 
+    folder_id=$(resolve_folder "$folder_id") || exit 1
+
     # 필수 값 확인
     if [ -z "$username" ]; then
         echo -e "${YELLOW}Username not provided.${NC}" >&2
@@ -211,7 +237,7 @@ create_login() {
             {
                 type: 1,
                 name: $v[0],
-                folderId: $v[3],
+                folderId: (if $v[3] == "" then null else $v[3] end),
                 login: {
                     username: $v[1],
                     password: $v[2],
@@ -238,7 +264,7 @@ create_note() {
 
     local fields=()
     local field_stdin_key=""
-    local folder_id="$IAC_FOLDER_ID"
+    local folder_id="$DEFAULT_FOLDER"
     local hidden=true
 
     while [[ $# -gt 0 ]]; do
@@ -271,6 +297,8 @@ create_note() {
         esac
     done
 
+    folder_id=$(resolve_folder "$folder_id") || exit 1
+
     # stdin에서 필드 값 읽기
     if [ -n "$field_stdin_key" ]; then
         local stdin_value
@@ -297,7 +325,7 @@ create_note() {
             {
                 type: 2,
                 name: $v[0],
-                folderId: $v[1],
+                folderId: (if $v[1] == "" then null else $v[1] end),
                 secureNote: {type: 0},
                 fields: ($v[3:] | map(
                     split("=") |

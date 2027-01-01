@@ -46,6 +46,10 @@ case "${1:-}" in
         if [ "${BW_FAKE_LIST_FAIL:-0}" = "1" ]; then
             exit 1
         fi
+        if [ "${2:-}" = "folders" ]; then
+            printf '%s\n' '[{"id":"test-folder","name":"Test Folder"},{"id":"dup-1","name":"Twice"},{"id":"dup-2","name":"Twice"},{"id":null,"name":"No Folder"}]'
+            exit 0
+        fi
         [ "${2:-}" = "items" ]
         printf '%s\n' '[{"id":"1234567890","name":"Test Item","fields":[{"name":"test-field","value":"test-field-secret"}]}]'
         ;;
